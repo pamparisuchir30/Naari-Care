@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Wellness Room – NaariCare</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    .wellness-hero {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%);
+      border-radius: var(--radius);
+      padding: 40px;
+      text-align: center;
+      color: #fff;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .wellness-hero::before { content:'✨'; position:absolute; font-size:200px; opacity:.05; top:-40px; right:-20px; }
+    .wellness-hero h2 { font-family:'Playfair Display',serif; font-size:32px; font-style:italic; margin-bottom:8px; }
+    .wellness-hero p  { opacity:.7; font-size:15px; }
+
+    .video-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+    .video-tab {
+      padding:8px 18px; border-radius:100px;
+      border:1.5px solid var(--border); background:var(--cream);
+      font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; color:var(--text);
+    }
+    .video-tab:hover { background:var(--rose-pale); border-color:var(--rose-lt); }
+    .video-tab.active { background:linear-gradient(135deg,var(--rose),var(--deep)); color:#fff; border-color:transparent; }
+
+    .video-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+    .video-card {
+      background:var(--surface); border-radius:var(--radius);
+      overflow:hidden; border:1px solid var(--border); box-shadow:var(--shadow);
+      transition:transform .2s, box-shadow .2s;
+    }
+    .video-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-md); }
+
+    .yt-thumb-panel {
+      width:100%; aspect-ratio:16/9; position:relative; overflow:hidden;
+      cursor:pointer; display:block; background:#000;
+    }
+    .yt-thumb-panel img {
+      width:100%; height:100%; object-fit:cover; display:block;
+      transition:transform .3s;
+    }
+    .yt-thumb-panel:hover img { transform:scale(1.05); }
+    .yt-play-overlay {
+      position:absolute; inset:0;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      background:rgba(0,0,0,.35); transition:background .2s;
+    }
+    .yt-thumb-panel:hover .yt-play-overlay { background:rgba(0,0,0,.5); }
+    .yt-play-btn {
+      width:62px; height:44px; border-radius:12px;
+      background:#FF0000; display:flex; align-items:center; justify-content:center;
+      box-shadow:0 4px 16px rgba(0,0,0,.5); margin-bottom:8px;
+      transition:transform .15s;
+    }
+    .yt-thumb-panel:hover .yt-play-btn { transform:scale(1.12); }
+    .yt-play-btn svg { width:24px; height:24px; fill:#fff; }
+    .yt-label { font-size:10px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.6px; text-transform:uppercase; }
+    .yt-duration-badge {
+      position:absolute; bottom:8px; right:10px;
+      background:rgba(0,0,0,.75); color:#fff; font-size:11px; font-weight:700;
+      padding:2px 7px; border-radius:5px; letter-spacing:.3px;
+    }
+    .yt-cat-badge {
+      position:absolute; top:8px; left:10px;
+      background:rgba(0,0,0,.6); color:rgba(255,255,255,.85); font-size:10px; font-weight:700;
+      padding:2px 8px; border-radius:100px; text-transform:uppercase; letter-spacing:.6px;
+    }
+
+    .video-info { padding:14px 16px; }
+    .v-tag { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--rose); margin-bottom:6px; }
+    .yt-badge { display:inline-flex; align-items:center; gap:4px; background:#FF0000; color:#fff; font-size:9px; font-weight:700; padding:2px 8px; border-radius:100px; margin-left:6px; vertical-align:middle; }
+    .video-info h4 { font-size:14px; font-weight:700; margin-bottom:4px; line-height:1.3; }
+    .video-info p  { font-size:12px; color:var(--muted); line-height:1.5; }
+    .video-meta { display:flex; align-items:center; gap:12px; margin-top:10px; flex-wrap:wrap; }
+    .video-meta span { font-size:11px; color:var(--muted); display:flex; align-items:center; gap:4px; }
+    .watch-btn {
+      display:inline-flex; align-items:center; gap:6px; margin-top:12px;
+      background:#FF0000; color:#fff; border:none; border-radius:8px;
+      padding:8px 14px; font-size:12px; font-weight:700; cursor:pointer;
+      text-decoration:none; transition:background .2s;
+    }
+    .watch-btn:hover { background:#cc0000; }
+
+    .activity-card { background:var(--surface); border-radius:var(--radius); overflow:hidden; border:1px solid var(--border); cursor:pointer; transition:transform .2s, box-shadow .2s; }
+    .activity-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-md); }
+    .activity-thumb { height:100px; display:flex; align-items:center; justify-content:center; font-size:52px; }
+    .activity-body { padding:14px 16px; }
+    .activity-body h4 { font-size:14px; font-weight:700; margin-bottom:4px; }
+    .activity-body p  { font-size:12px; color:var(--muted); line-height:1.5; }
+    .activity-body .duration { font-size:11px; color:var(--rose); font-weight:600; margin-top:8px; }
+
+    .breathing-circle-wrap { display:flex; flex-direction:column; align-items:center; padding:20px 0; }
+    .breathing-circle {
+      width:150px; height:150px; border-radius:50%;
+      background:radial-gradient(circle,rgba(194,24,91,.3) 0%,rgba(136,14,79,.1) 70%);
+      border:3px solid var(--rose); display:flex; align-items:center; justify-content:center;
+      font-size:40px; transition:transform 4s ease-in-out; cursor:pointer;
+    }
+    .breathing-circle.inhale { transform:scale(1.5); }
+    .breathing-circle.exhale { transform:scale(1); }
+    .breath-label { margin-top:16px; font-size:16px; font-weight:600; color:var(--deep); }
+    .breath-sub   { font-size:13px; color:var(--muted); margin-top:4px; }
+
+    .affirmation-card { background:linear-gradient(135deg,var(--rose-pale),#FFF0F8); border-radius:16px; padding:28px; text-align:center; border:1px solid var(--rose-lt); }
+    .affirmation-text { font-family:'Playfair Display',serif; font-size:22px; font-style:italic; color:var(--deep); line-height:1.5; margin:12px 0; }
+
+    .sound-item { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-radius:12px; background:var(--cream); border:1.5px solid var(--border); margin-bottom:10px; cursor:pointer; transition:all .2s; }
+    .sound-item:hover  { border-color:var(--rose-lt); background:var(--rose-pale); }
+    .sound-item.playing{ border-color:var(--rose); background:var(--rose-pale); }
+    .sound-left { display:flex; align-items:center; gap:12px; }
+    .sound-icon { font-size:24px; width:44px; height:44px; background:var(--surface); border-radius:10px; display:flex; align-items:center; justify-content:center; }
+    .sound-info h4 { font-size:13px; font-weight:600; }
+    .sound-info p  { font-size:11px; color:var(--muted); }
+    .play-btn { width:36px; height:36px; border-radius:50%; background:var(--rose); color:#fff; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:14px; }
+
+    .timer-display { font-family:'Playfair Display',serif; font-size:60px; color:var(--deep); text-align:center; letter-spacing:4px; }
+    .timer-controls { display:flex; justify-content:center; gap:12px; margin-top:16px; }
+
+    @media(max-width:1024px){ .video-grid{ grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:768px) { .video-grid{ grid-template-columns:1fr; } }
+
+    .songs-section { margin-bottom: 24px; }
+    .song-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+    .song-tab {
+      padding:7px 16px; border-radius:100px;
+      border:1.5px solid var(--border); background:var(--cream);
+      font-size:12px; font-weight:600; cursor:pointer; transition:all .2s; color:var(--text);
+    }
+    .song-tab:hover { background:var(--rose-pale); border-color:var(--rose-lt); }
+    .song-tab.active { background:linear-gradient(135deg,var(--rose),var(--deep)); color:#fff; border-color:transparent; }
+
+    .song-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+    @media(max-width:768px){ .song-grid{ grid-template-columns:1fr; } }
+
+    .song-card {
+      background:var(--surface); border-radius:14px; border:1px solid var(--border);
+      overflow:hidden; box-shadow:var(--shadow); transition:transform .2s, box-shadow .2s;
+      display:flex; flex-direction:column;
+    }
+    .song-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-md); }
+    .song-card.now-playing { border-color:var(--rose); box-shadow:0 0 0 2px rgba(194,24,91,.15); }
+
+    .song-thumb-wrap {
+      position:relative; width:100%; aspect-ratio:16/9;
+      overflow:hidden; background:#111; cursor:pointer; display:block;
+    }
+    .song-thumb-wrap img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .3s; }
+    .song-thumb-wrap:hover img { transform:scale(1.05); }
+    .song-overlay {
+      position:absolute; inset:0; display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      background:rgba(0,0,0,.32); transition:background .2s;
+    }
+    .song-thumb-wrap:hover .song-overlay { background:rgba(0,0,0,.52); }
+    .song-play-circle {
+      width:52px; height:52px; border-radius:50%;
+      background:rgba(194,24,91,.9); backdrop-filter:blur(4px);
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:0 4px 18px rgba(0,0,0,.45); transition:transform .15s;
+    }
+    .song-thumb-wrap:hover .song-play-circle { transform:scale(1.1); }
+    .song-play-circle svg { width:22px; height:22px; fill:#fff; margin-left:3px; }
+    .song-now-badge {
+      position:absolute; top:8px; left:10px;
+      background:var(--rose); color:#fff; font-size:10px; font-weight:700;
+      padding:3px 10px; border-radius:100px; letter-spacing:.5px;
+      display:none;
+    }
+    .song-card.now-playing .song-now-badge { display:block; }
+    .song-duration-badge {
+      position:absolute; bottom:8px; right:10px;
+      background:rgba(0,0,0,.72); color:#fff; font-size:11px; font-weight:700;
+      padding:2px 7px; border-radius:5px;
+    }
+    .song-mood-badge {
+      position:absolute; top:8px; right:10px;
+      background:rgba(0,0,0,.55); color:rgba(255,255,255,.9); font-size:10px; font-weight:700;
+      padding:2px 8px; border-radius:100px; text-transform:uppercase; letter-spacing:.5px;
+    }
+
+    .song-body { padding:12px 14px 14px; flex:1; display:flex; flex-direction:column; gap:4px; }
+    .song-mood-tag { font-size:10px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--rose); }
+    .song-body h4 { font-size:13px; font-weight:700; line-height:1.35; margin:0; }
+    .song-body p  { font-size:11px; color:var(--muted); line-height:1.5; margin:0; }
+    .song-meta { display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap; }
+    .song-meta span { font-size:11px; color:var(--muted); display:flex; align-items:center; gap:3px; }
+    .song-open-btn {
+      display:inline-flex; align-items:center; gap:5px; margin-top:10px;
+      background:var(--rose); color:#fff; border:none; border-radius:8px;
+      padding:7px 13px; font-size:12px; font-weight:700; cursor:pointer;
+      text-decoration:none; transition:background .2s; align-self:flex-start;
+    }
+    .song-open-btn:hover { background:var(--deep); }
+
+    .now-playing-bar {
+      display:none; align-items:center; gap:12px;
+      padding:12px 16px; border-radius:12px;
+      background:linear-gradient(135deg,var(--rose-pale),#FFF0F8);
+      border:1.5px solid var(--rose-lt); margin-bottom:16px;
+    }
+    .now-playing-bar.visible { display:flex; }
+    .npb-icon { font-size:26px; animation:spin 3s linear infinite; }
+    @keyframes spin { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+    .npb-info { flex:1; }
+    .npb-info strong { font-size:13px; font-weight:700; display:block; color:var(--deep); }
+    .npb-info span   { font-size:11px; color:var(--muted); }
+    .npb-stop { background:var(--rose); color:#fff; border:none; border-radius:8px; padding:6px 14px; font-size:12px; font-weight:700; cursor:pointer; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <nav class="sidebar" id="sidebar"></nav>
+  <header class="topbar" id="topbar"></header>
+  <main class="main-content" id="main"></main>
+</div>
+<script src="../js/shared.js"></script>
+<script>
+initPage('wellness','Wellness Room','Your sanctuary for mental peace & relaxation');
+
+const videoLibrary = {
+  yoga:[
+    { tag:'Yoga', level:'Beginner', duration:'20 min',
+      title:'Morning Yoga for Women – Full Body Flow',
+      desc:'A gentle yet energising full-body yoga flow perfect to start your day. Targets flexibility, core strength, and mental clarity.',
+      ytId:'UEEsdXn8oG8', channel:'Yoga With Adriene' },
+    { tag:'Yoga', level:'Beginner', duration:'15 min',
+      title:'Yoga for Period Pain Relief',
+      desc:'Gentle stretches specifically targeting cramps and lower back tension — perfect for cycle day 1–2. No experience needed.',
+      ytId:'g_tea8ZNk5A', channel:'Yoga With Adriene' },
+    { tag:'Yoga', level:'All Levels', duration:'30 min',
+      title:'Restorative Yoga for Deep Relaxation',
+      desc:'Slow, supported poses that calm the nervous system, balance cortisol levels, and melt away stress completely.',
+      ytId:'BiWDsfZ3zbo', channel:'Yoga With Bird' },
+    { tag:'Yoga', level:'Beginner', duration:'20 min',
+      title:'Yoga for Hormonal Balance & PCOS',
+      desc:'A targeted sequence to help regulate hormones, reduce inflammation, and support reproductive wellness naturally.',
+      ytId:'WxTR7JLSeIM', channel:'Breathe and Flow' },
+    { tag:'Yoga', level:'All Levels', duration:'25 min',
+      title:'Yin Yoga – Deep Connective Tissue Release',
+      desc:'Hold each pose 3–5 minutes to release deep connective tissue, reduce anxiety, and restore full-body balance.',
+      ytId:'A1OGUgmFQT0', channel:'Kassandra Yoga' },
+    { tag:'Yoga', level:'Beginner', duration:'10 min',
+      title:'Bedtime Yoga – Unwind & Sleep Better',
+      desc:'A soothing wind-down sequence designed to calm your mind and prepare your body for deep, restful sleep.',
+      ytId:'v7AYKMP6rOE', channel:'Yoga With Adriene' },
+  ],
+  meditation:[
+    { tag:'Meditation', level:'Beginner', duration:'10 min',
+      title:'10-Minute Guided Meditation for Women',
+      desc:'A calming guided session to release stress, quiet the mind, and return to inner stillness. Perfect for beginners.',
+      ytId:'O-6f5wQXSu8', channel:'Great Meditation' },
+    { tag:'Meditation', level:'All Levels', duration:'20 min',
+      title:'Body Scan Meditation for Deep Relaxation',
+      desc:'Progressive awareness from head to toe — ideal before sleep or after an emotionally exhausting day.',
+      ytId:'15q-N-_kkrU', channel:'The Honest Guys' },
+    { tag:'Meditation', level:'All Levels', duration:'15 min',
+      title:'Guided Visualization – Safe Place Journey',
+      desc:'A calming imagery journey to reduce anxiety and restore emotional balance. Let your mind travel to peace.',
+      ytId:'86m4RC_ADEY', channel:'Michael Sealey' },
+    { tag:'Meditation', level:'Beginner', duration:'5 min',
+      title:'5-Minute Calm Meditation – Instant Reset',
+      desc:'A quick guided reset for stress, overwhelm, or mid-day tension. No experience needed. Just breathe.',
+      ytId:'inpok4MKVLM', channel:'Goodful' },
+    { tag:'Meditation', level:'All Levels', duration:'30 min',
+      title:'Loving Kindness Meditation – Metta',
+      desc:'Cultivate compassion, self-love, and emotional warmth with this traditional Metta meditation practice.',
+      ytId:'sz6b-piFEKo', channel:'Tara Brach' },
+    { tag:'Meditation', level:'Intermediate', duration:'25 min',
+      title:'Meditation for Anxiety & Overthinking',
+      desc:'Release anxious thoughts and quiet mental chatter with this evidence-based mindfulness meditation.',
+      ytId:'ZToicYcHIOU', channel:'Jason Stephenson' },
+  ],
+  selfcare:[
+    { tag:'Self-Care', level:'Beginner', duration:'12 min',
+      title:'Facial Gua Sha Massage – Beginner Guide',
+      desc:'Step-by-step guide to Gua Sha technique for glowing skin, lymphatic drainage, and facial tension relief.',
+      ytId:'o-MqFuFpJek', channel:'Gothamista' },
+    { tag:'Self-Care', level:'Beginner', duration:'10 min',
+      title:'Scalp Massage for Hair Growth & Stress Relief',
+      desc:'A deeply relaxing scalp massage routine that stimulates circulation, reduces tension headaches, and promotes healthy hair.',
+      ytId:'U8opOiEimhg', channel:'Healthy Hair Guide' },
+    { tag:'Self-Care', level:'All Levels', duration:'20 min',
+      title:'Complete Self-Care Evening Routine',
+      desc:'A calming 20-minute ritual — skincare, journaling prompts, gentle stretches, and breathwork for a peaceful night.',
+      ytId:'kc6RxhVBBOQ', channel:'Lavendaire' },
+    { tag:'Self-Care', level:'Beginner', duration:'8 min',
+      title:'Abdominal Massage for Period Cramps',
+      desc:'Soothing self-massage technique to ease period cramps and bloating naturally at home.',
+      ytId:'P0Z7vDjFoL4', channel:'Yoga With Adriene' },
+    { tag:'Self-Care', level:'Beginner', duration:'15 min',
+      title:"Acupressure Points for Women's Health",
+      desc:'Learn 6 key pressure points to relieve bloating, cramps, mood swings, and hormonal imbalances using your hands.',
+      ytId:'Y7yKoJyJXnU', channel:'Natural Cures' },
+    { tag:'Self-Care', level:'All Levels', duration:'18 min',
+      title:'Morning Self-Care Ritual for Glowing Energy',
+      desc:'Start your day right — oil pulling, dry brushing, journaling, and affirmations for radiant health inside and out.',
+      ytId:'4igR_8KXofw', channel:'Lavendaire' },
+  ],
+};
+
+const affirmations = [
+  "I am in tune with my body and honour its needs every day.",
+  "My health is my greatest wealth. I nurture it with love.",
+  "I am resilient, powerful, and beautifully made.",
+  "Every breath I take fills me with calm and clarity.",
+  "I release what no longer serves me and embrace peace.",
+  "My body is wise. I listen to it with compassion.",
+  "I am worthy of rest, joy, and deep inner peace.",
+];
+const sounds = [
+  {icon:'🌊',name:'Ocean Waves',   desc:'Calm ocean ambiance · 10 min'},
+  {icon:'🌧️',name:'Gentle Rain',   desc:'Soft rainfall on leaves · 15 min'},
+  {icon:'🌿',name:'Forest Birds',  desc:'Morning forest sounds · 8 min'},
+  {icon:'🎶',name:'432Hz Healing', desc:'Relaxation frequency · 20 min'},
+  {icon:'🕯️',name:'White Noise',   desc:'Steady, soothing noise · 30 min'},
+  {icon:'🧘',name:'Tibetan Bowls', desc:'Crystal bowl meditation · 12 min'},
+];
+const activities = [
+  {emoji:'🤸',bg:'#F3E5F5',title:'Yoga Sequence',     desc:'Gentle stretches for period pain relief.',       duration:'15 min',action:'scrollToVideos("yoga")'},
+  {emoji:'🧘',bg:'#E3F2FD',title:'Guided Meditation', desc:'Calming visualization for stress relief.',        duration:'8 min', action:'scrollToVideos("meditation")'},
+  {emoji:'💆',bg:'#E0F2F1',title:'Self-Care Rituals', desc:'Massage and acupressure for hormonal balance.',  duration:'12 min',action:'scrollToVideos("selfcare")'},
+  {emoji:'🫁',bg:'#E8F5E9',title:'Box Breathing',     desc:'4-4-4-4 breathing technique for instant calm.',  duration:'5 min', action:'scrollToBreathing'},
+  {emoji:'✍️',bg:'#FFF8E1',title:'Gratitude Journal', desc:"Write 3 things you're grateful for today.",      duration:'5 min', action:'scrollToAffirmation'},
+  {emoji:'🎵',bg:'#FCE4EC',title:'Ambient Sounds',    desc:'Soothing soundscapes for focus and relaxation.', duration:'∞',     action:'scrollToSounds'},
+  {emoji:'🎶',bg:'#EDE7F6',title:'Pleasant Songs',    desc:'Calming music, lo-fi and Indian classical for the soul.', duration:'∞',     action:'scrollToSongs'},
+];
+
+
+const songLibrary = {
+  calming:[
+    { mood:'Calming', duration:'3:42', title:'Weightless – Most Relaxing Song',
+      desc:'Scientifically designed to reduce anxiety by up to 65%. Gentle guitar, piano and ambient sounds.',
+      ytId:'UfcAVejslrU', artist:'Marconi Union' },
+    { mood:'Calming', duration:'4:15', title:'River Flows in You',
+      desc:'A timeless, delicate piano melody that feels like a gentle stream — perfect for quiet evenings.',
+      ytId:'7maJOI3QMu0', artist:'Yiruma' },
+    { mood:'Calming', duration:'5:10', title:'Experience – Einaudi',
+      desc:'Hauntingly beautiful piano piece that lifts the spirit and soothes the mind.',
+      ytId:'hN_q-_nGv4U', artist:'Ludovico Einaudi' },
+    { mood:'Calming', duration:'4:55', title:'Clair de Lune',
+      desc:'Debussy\'s moonlit masterpiece — one of the most serene piano compositions ever written.',
+      ytId:'CvFH_6DNRCY', artist:'Debussy' },
+  ],
+  indian:[
+    { mood:'Indian', duration:'8:22', title:'Raag Bhairavi – Morning Raga',
+      desc:'A devotional morning raga that awakens the soul with peace and deep spiritual resonance.',
+      ytId:'aOLAqq4VDkY', artist:'Pandit Ravi Shankar' },
+    { mood:'Indian', duration:'6:18', title:'Dil Se Re – Instrumental',
+      desc:'Soulful sitar rendition of this beloved melody — deeply calming and nostalgic.',
+      ytId:'RYdvAKD2QiY', artist:'Indian Classical' },
+    { mood:'Indian', duration:'5:30', title:'Kesariya – Soft Piano Cover',
+      desc:'A soothing piano arrangement of this modern Indian classic for a gentle, peaceful mood.',
+      ytId:'BddP6PYo2gs', artist:'Piano Cover' },
+    { mood:'Indian', duration:'7:14', title:'Raag Yaman – Evening Meditation',
+      desc:'The most loved evening raga in Hindustani music — serene, romantic, deeply meditative.',
+      ytId:'tBmJvHrT77I', artist:'Pandit Hariprasad Chaurasia' },
+  ],
+  lofi:[
+    { mood:'Lo-Fi', duration:'∞', title:'Lofi Hip Hop – Study & Chill Beats',
+      desc:'Cosy lo-fi beats with soft rain, cafe ambiance and mellow piano. Perfect for focus.',
+      ytId:'jfKfPfyJRdk', artist:'Lofi Girl' },
+    { mood:'Lo-Fi', duration:'∞', title:'Chilled Cow – Rainy Jazz Café',
+      desc:'Warm jazz with gentle rain sounds — like sitting in your favourite café on a monsoon day.',
+      ytId:'kgx4WGK0oNU', artist:'Jazz Vibes' },
+    { mood:'Lo-Fi', duration:'∞', title:'Peaceful Piano Lofi – Study Mix',
+      desc:'Soft piano loops with cosy lo-fi textures. Great for reading, journalling or winding down.',
+      ytId:'lTRiuFIWV54', artist:'Lo-Fi Beats' },
+    { mood:'Lo-Fi', duration:'∞', title:'Healing Frequency 528Hz Lofi',
+      desc:'528Hz DNA repair frequency blended with lo-fi beats for deep relaxation and restoration.',
+      ytId:'LpnCYs9VbVE', artist:'Healing Music' },
+  ],
+  nature:[
+    { mood:'Nature', duration:'1:00:00', title:'Forest Sounds with Birds & Stream',
+      desc:'Step into a sunlit forest — birdsong, a babbling brook and rustling leaves. Pure bliss.',
+      ytId:'xNN7iTA57jM', artist:'Nature Sounds' },
+    { mood:'Nature', duration:'1:00:00', title:'Tibetan Singing Bowls + Nature',
+      desc:'Crystal singing bowls layered with soft forest ambience — a full chakra healing experience.',
+      ytId:'vHX9tD-0-yE', artist:'Healing Bowls' },
+    { mood:'Nature', duration:'3:00:00', title:'Rain on Tent – Cosy Sleep Sounds',
+      desc:'Heavy rain falling on a tent with distant thunder. Deeply soothing for sleep or focus.',
+      ytId:'yIQd2Ya0Ziw', artist:'Sleep Sounds' },
+    { mood:'Nature', duration:'1:00:00', title:'Ocean Waves at Sunrise – 1 Hour',
+      desc:'Gentle waves lapping on a quiet beach at golden hour. Clears the mind and lifts the soul.',
+      ytId:'bn9F19Hi1Lk', artist:'Ocean Sounds' },
+  ],
+};
+
+let currentSongCat='calming';
+let activeSongYtId=null;
+
+let currentAff = Math.floor(Math.random()*affirmations.length);
+let timerSecs=0, timerRunning=false, timerInterval=null;
+let breathTimer=null, breathIdx=0;
+let playingSound=-1;
+
+// ── Web Audio ambient sound engine ──────────────────────────────────────────
+let audioCtx = null;
+let activeNodes = [];   // all nodes for the current sound (stop them on pause)
+let masterGain = null;
+
+function ensureCtx(){
+  if(!audioCtx){
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.setValueAtTime(0.85, audioCtx.currentTime); // HIGH master volume
+    masterGain.connect(audioCtx.destination);
+  }
+  if(audioCtx.state==='suspended') audioCtx.resume();
+}
+
+function stopActiveNodes(){
+  activeNodes.forEach(n=>{try{n.stop();}catch(e){}try{n.disconnect();}catch(e){}});
+  activeNodes=[];
+}
+
+// Utility: create a looping noise buffer
+function makeNoiseBuffer(seconds, type='white'){
+  const sr=audioCtx.sampleRate, frames=sr*seconds;
+  const buf=audioCtx.createBuffer(2,frames,sr);
+  for(let ch=0;ch<2;ch++){
+    const d=buf.getChannelData(ch);
+    if(type==='white'){
+      for(let i=0;i<frames;i++) d[i]=(Math.random()*2-1);
+    } else if(type==='pink'){
+      let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+      for(let i=0;i<frames;i++){
+        const w=Math.random()*2-1;
+        b0=.99886*b0+w*.0555179; b1=.99332*b1+w*.0750759;
+        b2=.96900*b2+w*.1538520; b3=.86650*b3+w*.3104856;
+        b4=.55000*b4+w*.5329522; b5=-.7616*b5-w*.0168980;
+        d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*0.11; b6=w*.115926;
+      }
+    } else if(type==='brown'){
+      let last=0;
+      for(let i=0;i<frames;i++){
+        const w=Math.random()*2-1;
+        last=(last+.02*w)/1.02; d[i]=last*3.5;
+      }
+    }
+  }
+  return buf;
+}
+
+function playNoise(type, gainVal, lpFreq=null, hpFreq=null){
+  const src=audioCtx.createBufferSource();
+  src.buffer=makeNoiseBuffer(8,type); src.loop=true;
+  let node=src;
+  if(lpFreq){const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=lpFreq;node.connect(f);node=f;}
+  if(hpFreq){const f=audioCtx.createBiquadFilter();f.type='highpass';f.frequency.value=hpFreq;node.connect(f);node=f;}
+  const g=audioCtx.createGain(); g.gain.value=gainVal;
+  node.connect(g); g.connect(masterGain); src.start();
+  activeNodes.push(src,g); return src;
+}
+
+function addOscLFO(osc,lfo,lfoDepth){
+  const lfoGain=audioCtx.createGain(); lfoGain.gain.value=lfoDepth;
+  lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+  activeNodes.push(lfoGain);
+}
+
+// ── Individual sound builders ────────────────────────────────────────────────
+const soundBuilders=[
+  // 0 Ocean Waves
+  function oceanWaves(){
+    // Low rumble (brown noise LP)
+    playNoise('brown', 1.2, 400);
+    // Mid wash (pink noise BP)
+    const src=audioCtx.createBufferSource();
+    src.buffer=makeNoiseBuffer(8,'pink'); src.loop=true;
+    const bp=audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=700; bp.Q.value=0.5;
+    const g=audioCtx.createGain(); g.gain.value=0.9;
+    src.connect(bp); bp.connect(g); g.connect(masterGain); src.start();
+    activeNodes.push(src,bp,g);
+    // Slow surging LFO on gain to simulate wave rhythm
+    const lfo=audioCtx.createOscillator(); lfo.frequency.value=0.12;
+    const lfoG=audioCtx.createGain(); lfoG.gain.value=0.55;
+    lfo.connect(lfoG); lfoG.connect(g.gain); lfo.start();
+    activeNodes.push(lfo,lfoG);
+    // High sparkle (white HP)
+    playNoise('white', 0.18, null, 3000);
+  },
+  // 1 Gentle Rain
+  function gentleRain(){
+    // Steady rain hiss (white LP)
+    playNoise('white', 0.65, 6000);
+    // Heavier droplet splatter (pink, mid-range)
+    playNoise('pink', 0.55, 2500, 300);
+    // Soft patter bursts via AM LFO
+    const src=audioCtx.createBufferSource();
+    src.buffer=makeNoiseBuffer(8,'white'); src.loop=true;
+    const lp=audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1200;
+    const g=audioCtx.createGain(); g.gain.value=0.4;
+    src.connect(lp); lp.connect(g); g.connect(masterGain); src.start();
+    const lfo=audioCtx.createOscillator(); lfo.frequency.value=4.5;
+    const lfoG=audioCtx.createGain(); lfoG.gain.value=0.3;
+    lfo.connect(lfoG); lfoG.connect(g.gain); lfo.start();
+    activeNodes.push(src,lp,g,lfo,lfoG);
+  },
+  // 2 Forest Birds
+  function forestBirds(){
+    // Soft wind base (pink LP)
+    playNoise('pink', 0.55, 800);
+    // Leaves rustling (white BP)
+    playNoise('white', 0.3, 3000, 1500);
+    // Chirp synth: two oscillators mimicking birds at different intervals
+    [[880,2.7],[1320,4.1],[1760,7.3],[660,11],[1100,5.9]].forEach(([freq,period])=>{
+      const osc=audioCtx.createOscillator();
+      osc.type='sine'; osc.frequency.value=freq;
+      const env=audioCtx.createGain(); env.gain.value=0;
+      osc.connect(env); env.connect(masterGain); osc.start();
+      activeNodes.push(osc,env);
+      let t=audioCtx.currentTime+Math.random()*period;
+      function chirp(){
+        env.gain.setValueAtTime(0,t);
+        env.gain.linearRampToValueAtTime(0.22,t+0.05);
+        env.gain.setValueAtTime(0.22,t+0.08);
+        env.gain.linearRampToValueAtTime(0,t+0.18);
+        t+=period+(Math.random()-.5)*period*0.4;
+        chirpTimers.push(setTimeout(chirp,(t-audioCtx.currentTime)*1000));
+      }
+      chirpTimers.push(setTimeout(chirp,(t-audioCtx.currentTime)*1000));
+    });
+  },
+  // 3 432Hz Healing
+  function healingFreq(){
+    // Fundamental 432Hz with harmonics
+    [432,864,216].forEach((f,idx)=>{
+      const osc=audioCtx.createOscillator();
+      osc.type='sine'; osc.frequency.value=f;
+      const g=audioCtx.createGain();
+      g.gain.value=[0.55,0.18,0.12][idx];
+      // Slow vibrato
+      const lfo=audioCtx.createOscillator(); lfo.frequency.value=0.25+idx*0.05;
+      const lfoG=audioCtx.createGain(); lfoG.gain.value=1.2;
+      lfo.connect(lfoG); lfoG.connect(osc.frequency);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(); lfo.start();
+      activeNodes.push(osc,g,lfo,lfoG);
+    });
+    // Soft underlying pink noise for texture
+    playNoise('pink', 0.12, 600);
+  },
+  // 4 White Noise
+  function whiteNoise(){
+    // Pure white noise at full volume
+    playNoise('white', 1.0);
+    // Gentle pink blend for warmth
+    playNoise('pink', 0.4, 4000);
+  },
+  // 5 Tibetan Bowls
+  function tibetanBowls(){
+    const bowlFreqs=[110,220,330,220,146.8,196];
+    bowlFreqs.forEach((f,idx)=>{
+      const osc=audioCtx.createOscillator();
+      osc.type='sine'; osc.frequency.value=f;
+      const env=audioCtx.createGain(); env.gain.value=0;
+      // Very slow beating LFO
+      const lfo=audioCtx.createOscillator(); lfo.frequency.value=0.08+idx*0.015;
+      const lfoG=audioCtx.createGain(); lfoG.gain.value=0.5;
+      lfo.connect(lfoG); lfoG.connect(osc.frequency);
+      osc.connect(env); env.connect(masterGain); osc.start(); lfo.start();
+      activeNodes.push(osc,env,lfo,lfoG);
+      // Strike every ~8-14 seconds, staggered
+      let t=audioCtx.currentTime+2+idx*1.8;
+      function strike(){
+        env.gain.cancelScheduledValues(t);
+        env.gain.setValueAtTime(0,t);
+        env.gain.linearRampToValueAtTime(0.48,t+0.15);
+        env.gain.exponentialRampToValueAtTime(0.001,t+8);
+        t+=8+Math.random()*6;
+        bowlTimers.push(setTimeout(strike,(t-audioCtx.currentTime)*1000));
+      }
+      bowlTimers.push(setTimeout(strike,(t-audioCtx.currentTime)*1000));
+    });
+    // Room ambiance
+    playNoise('brown', 0.08, 300);
+  },
+];
+
+let chirpTimers=[], bowlTimers=[];
+
+function stopAllTimers(){
+  chirpTimers.forEach(clearTimeout); chirpTimers=[];
+  bowlTimers.forEach(clearTimeout);  bowlTimers=[];
+}
+
+function fmt(s){const m=Math.floor(s/60),ss=s%60;return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');}
+function ytThumb(id){return 'https://img.youtube.com/vi/'+id+'/mqdefault.jpg';}
+function ytUrl(id){return 'https://www.youtube.com/watch?v='+id;}
+
+function renderVideos(cat){
+  document.querySelectorAll('.video-tab').forEach(t=>t.classList.toggle('active',t.dataset.cat===cat));
+  const vids=videoLibrary[cat];
+  document.getElementById('video-grid').innerHTML=vids.map(v=>`
+    <div class="video-card">
+      <a class="yt-thumb-panel" href="${ytUrl(v.ytId)}" target="_blank" rel="noopener">
+        <img src="${ytThumb(v.ytId)}" alt="${v.title}" loading="lazy"
+             onerror="this.src='https://img.youtube.com/vi/${v.ytId}/hqdefault.jpg'"/>
+        <div class="yt-play-overlay">
+          <div class="yt-play-btn">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+          <div class="yt-label">Watch on YouTube</div>
+        </div>
+        <div class="yt-cat-badge">${v.tag}</div>
+        <div class="yt-duration-badge">${v.duration}</div>
+      </a>
+      <div class="video-info">
+        <span class="v-tag">${v.tag}</span><span class="yt-badge">▶ YouTube</span>
+        <h4>${v.title}</h4>
+        <p>${v.desc}</p>
+        <div class="video-meta">
+          <span>⏱ ${v.duration}</span>
+          <span>📊 ${v.level}</span>
+          <span>📺 ${v.channel}</span>
+        </div>
+        <a class="watch-btn" href="${ytUrl(v.ytId)}" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+          Watch on YouTube
+        </a>
+      </div>
+    </div>`).join('');
+}
+
+document.getElementById('main').innerHTML=`
+<div class="wellness-hero">
+  <div style="font-size:48px;margin-bottom:12px;">🌸</div>
+  <h2>Welcome to Your Wellness Room</h2>
+  <p>Curated YouTube videos for yoga, meditation & self-care — handpicked for your well-being</p>
+</div>
+
+<div class="grid-3" style="margin-bottom:28px;">
+  ${activities.map(a=>`
+    <div class="activity-card" onclick="${a.action}()">
+      <div class="activity-thumb" style="background:${a.bg};">${a.emoji}</div>
+      <div class="activity-body"><h4>${a.title}</h4><p>${a.desc}</p><div class="duration">⏱ ${a.duration}</div></div>
+    </div>`).join('')}
+</div>
+
+<div id="video-section" style="margin-bottom:28px;">
+  <div class="section-hdr"><div>
+    <h2>🎥 Wellness Video Library <span style="display:inline-flex;align-items:center;gap:4px;background:#FF0000;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:100px;margin-left:8px;vertical-align:middle;">▶ YouTube</span></h2>
+    <p>Tap any card to watch the best wellness videos curated especially for women's health.</p>
+  </div></div>
+
+  <div class="video-tabs">
+    <button class="video-tab active" data-cat="yoga"      onclick="renderVideos('yoga')">🤸 Yoga</button>
+    <button class="video-tab"        data-cat="meditation" onclick="renderVideos('meditation')">🧘 Meditation</button>
+    <button class="video-tab"        data-cat="selfcare"  onclick="renderVideos('selfcare')">💆 Self-Care</button>
+  </div>
+  <div class="video-grid" id="video-grid"></div>
+</div>
+
+<div class="grid-2" style="margin-bottom:24px;align-items:start;" id="breathing-panel">
+  <div class="card">
+    <div class="card-title">🫁 Breathing Exercise</div>
+    <div class="card-sub">Click the circle to begin Box Breathing</div>
+    <div class="breathing-circle-wrap">
+      <div class="breathing-circle" id="breath-circle" onclick="startBreathing()">🫁</div>
+      <div class="breath-label" id="breath-label">Tap to Start</div>
+      <div class="breath-sub">4-4-4-4 Box Breathing Technique</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;justify-content:center;">
+      <button class="btn btn-rose" onclick="startBreathing()">▶ Begin</button>
+      <button class="btn btn-ghost" onclick="stopBreathing()">⏹ Stop</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">⏱️ Meditation Timer</div>
+    <div class="card-sub">Set your session duration</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin:12px 0;">
+      ${[5,10,15,20].map(m=>`<button class="btn btn-ghost" onclick="setTimer(${m*60})" style="font-size:12px;padding:8px 12px;">${m} min</button>`).join('')}
+    </div>
+    <div class="timer-display" id="timer-display">00:00</div>
+    <div class="timer-controls">
+      <button class="btn btn-rose" onclick="toggleTimer()">▶ Start</button>
+      <button class="btn btn-ghost" onclick="resetTimer()">↺ Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="affirmation-card" style="margin-bottom:24px;" id="affirmation-section">
+  <div style="font-size:24px;">✨</div>
+  <div class="affirmation-text" id="affirmation-text">"${affirmations[currentAff]}"</div>
+  <button class="btn btn-outline" onclick="nextAff()" style="margin-top:12px;">Next Affirmation →</button>
+</div>
+
+<div class="card" id="sounds-section">
+  <div class="card-title">🎵 Ambient Sounds</div>
+  <div class="card-sub">Soothing sounds for focus and relaxation — powered by Web Audio</div>
+  <div style="display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:10px 14px;background:var(--cream);border-radius:10px;border:1px solid var(--border);">
+    <span style="font-size:18px;">🔊</span>
+    <label style="font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;">Volume</label>
+    <input type="range" min="0" max="1" step="0.05" value="0.85" oninput="setVolume(this.value)"
+      style="flex:1;accent-color:var(--rose);height:4px;cursor:pointer;">
+    <span id="vol-label" style="font-size:12px;font-weight:700;color:var(--rose);min-width:36px;text-align:right;">85%</span>
+  </div>
+  <div style="margin-top:8px;">
+    ${sounds.map((s,i)=>`
+      <div class="sound-item" id="sound-${i}" onclick="playSound(${i})">
+        <div class="sound-left"><div class="sound-icon">${s.icon}</div><div class="sound-info"><h4>${s.name}</h4><p>${s.desc}</p></div></div>
+        <button class="play-btn" id="play-btn-${i}">▶</button>
+      </div>`).join('')}
+  </div>
+</div>
+
+<div class="card songs-section" id="songs-section">
+  <div class="card-title">🎶 Pleasant Songs</div>
+  <div class="card-sub">Curated music for relaxation, focus & soul — tap to open on YouTube</div>
+
+  <div id="now-playing-bar" class="now-playing-bar" style="margin-top:12px;">
+    <div class="npb-icon">🎵</div>
+    <div class="npb-info">
+      <strong id="npb-title">—</strong>
+      <span id="npb-artist">—</span>
+    </div>
+    <button class="npb-stop" onclick="stopSong()">⏹ Stop</button>
+  </div>
+
+  <div class="song-tabs" style="margin-top:12px;">
+    <button class="song-tab active" data-scat="calming"  onclick="renderSongs('calming')">🌸 Calming</button>
+    <button class="song-tab"        data-scat="indian"   onclick="renderSongs('indian')">🪘 Indian</button>
+    <button class="song-tab"        data-scat="lofi"     onclick="renderSongs('lofi')">☕ Lo-Fi</button>
+    <button class="song-tab"        data-scat="nature"   onclick="renderSongs('nature')">🌿 Nature</button>
+  </div>
+  <div class="song-grid" id="song-grid"></div>
+</div>
+
+`;
+
+renderVideos('yoga');
+renderSongs('calming');
+
+function scrollToVideos(cat){renderVideos(cat);document.getElementById('video-section').scrollIntoView({behavior:'smooth'});}
+function scrollToBreathing(){document.getElementById('breathing-panel').scrollIntoView({behavior:'smooth'});}
+function scrollToAffirmation(){document.getElementById('affirmation-section').scrollIntoView({behavior:'smooth'});}
+function scrollToSounds(){document.getElementById('sounds-section').scrollIntoView({behavior:'smooth'});}
+function scrollToSongs(){document.getElementById('songs-section').scrollIntoView({behavior:'smooth'});}
+
+const breathCycle=['Inhale…','Hold…','Exhale…','Hold…'];
+const breathDurs=[4000,4000,4000,4000];
+function startBreathing(){if(breathTimer)return;doBreathStep();}
+function doBreathStep(){
+  const c=document.getElementById('breath-circle'),l=document.getElementById('breath-label');if(!c)return;
+  l.textContent=breathCycle[breathIdx];
+  if(breathIdx===0){c.classList.add('inhale');c.classList.remove('exhale');}
+  if(breathIdx===2){c.classList.add('exhale');c.classList.remove('inhale');}
+  breathTimer=setTimeout(()=>{breathIdx=(breathIdx+1)%4;breathTimer=null;doBreathStep();},breathDurs[breathIdx]);
+}
+function stopBreathing(){clearTimeout(breathTimer);breathTimer=null;breathIdx=0;const c=document.getElementById('breath-circle'),l=document.getElementById('breath-label');if(c)c.classList.remove('inhale','exhale');if(l)l.textContent='Tap to Start';}
+
+function setTimer(s){timerSecs=s;updateTD();}
+function updateTD(){const el=document.getElementById('timer-display');if(el)el.textContent=fmt(timerSecs);}
+function toggleTimer(){
+  if(timerRunning){clearInterval(timerInterval);timerRunning=false;}
+  else{if(timerSecs<=0)timerSecs=600;timerRunning=true;timerInterval=setInterval(()=>{timerSecs--;updateTD();if(timerSecs<=0){clearInterval(timerInterval);timerRunning=false;showToast('🧘 Session complete! Great job!');}},1000);}
+}
+function resetTimer(){clearInterval(timerInterval);timerRunning=false;timerSecs=0;updateTD();}
+
+function nextAff(){
+  currentAff=(currentAff+1)%affirmations.length;
+  const el=document.getElementById('affirmation-text');
+  if(el){el.style.opacity='0';setTimeout(()=>{el.textContent='"'+affirmations[currentAff]+'"';el.style.opacity='1';el.style.transition='opacity .5s';},300);}
+}
+
+function playSound(i){
+  ensureCtx();
+  if(playingSound===i){
+    stopAllTimers(); stopActiveNodes();
+    document.getElementById('sound-'+i).classList.remove('playing');
+    document.getElementById('play-btn-'+i).textContent='▶';
+    playingSound=-1; showToast('⏸ Sound paused');
+  } else {
+    if(playingSound>=0){
+      stopAllTimers(); stopActiveNodes();
+      document.getElementById('sound-'+playingSound)?.classList.remove('playing');
+      const pb=document.getElementById('play-btn-'+playingSound);if(pb)pb.textContent='▶';
+    }
+    try{ soundBuilders[i](); } catch(e){ showToast('⚠️ Audio error: '+e.message); return; }
+    document.getElementById('sound-'+i).classList.add('playing');
+    document.getElementById('play-btn-'+i).textContent='⏸';
+    playingSound=i; showToast('🎵 Now playing: '+sounds[i].name);
+  }
+}
+
+function setVolume(v){
+  if(masterGain) masterGain.gain.setValueAtTime(parseFloat(v), audioCtx.currentTime);
+  const lbl=document.getElementById('vol-label'); if(lbl) lbl.textContent=Math.round(v*100)+'%';
+}
+
+function renderSongs(cat){
+  currentSongCat=cat;
+  document.querySelectorAll('.song-tab').forEach(t=>t.classList.toggle('active',t.dataset.scat===cat));
+  const songs=songLibrary[cat];
+  document.getElementById('song-grid').innerHTML=songs.map((s,i)=>`
+    <div class="song-card${activeSongYtId===s.ytId?' now-playing':''}" id="scard-${s.ytId}">
+      <a class="song-thumb-wrap" href="https://www.youtube.com/watch?v=${s.ytId}" target="_blank" rel="noopener"
+         onclick="markSongPlaying('${s.ytId}','${s.title.replace(/'/g,"\\'")}','${s.artist}');return true;">
+        <img src="https://img.youtube.com/vi/${s.ytId}/mqdefault.jpg" alt="${s.title}" loading="lazy"
+             onerror="this.src='https://img.youtube.com/vi/${s.ytId}/hqdefault.jpg'"/>
+        <div class="song-overlay">
+          <div class="song-play-circle">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+        <div class="song-now-badge">▶ NOW PLAYING</div>
+        <div class="song-mood-badge">${s.mood}</div>
+        <div class="song-duration-badge">${s.duration}</div>
+      </a>
+      <div class="song-body">
+        <span class="song-mood-tag">${s.mood}</span>
+        <h4>${s.title}</h4>
+        <p>${s.desc}</p>
+        <div class="song-meta">
+          <span>⏱ ${s.duration}</span>
+          <span>🎤 ${s.artist}</span>
+        </div>
+        <a class="song-open-btn" href="https://www.youtube.com/watch?v=${s.ytId}" target="_blank" rel="noopener"
+           onclick="markSongPlaying('${s.ytId}','${s.title.replace(/'/g,"\\'")}','${s.artist}')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+          Play on YouTube
+        </a>
+      </div>
+    </div>`).join('');
+}
+
+function markSongPlaying(ytId, title, artist){
+  activeSongYtId=ytId;
+  // Update now-playing bar
+  const bar=document.getElementById('now-playing-bar');
+  if(bar){bar.classList.add('visible');document.getElementById('npb-title').textContent=title;document.getElementById('npb-artist').textContent='🎤 '+artist;}
+  // Highlight card
+  document.querySelectorAll('.song-card').forEach(c=>c.classList.remove('now-playing'));
+  const card=document.getElementById('scard-'+ytId);if(card)card.classList.add('now-playing');
+  showToast('🎶 Opening: '+title);
+}
+
+function stopSong(){
+  activeSongYtId=null;
+  const bar=document.getElementById('now-playing-bar'); if(bar)bar.classList.remove('visible');
+  document.querySelectorAll('.song-card').forEach(c=>c.classList.remove('now-playing'));
+}
+
+</script>
+</body>
+</html>

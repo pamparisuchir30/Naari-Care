@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cycle Prediction – NaariCare</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    .cycle-calendar { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; margin-top: 16px; }
+    .cal-header { text-align:center; font-size:11px; font-weight:700; color:var(--muted); padding:6px 0; }
+    .cal-day {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all .2s;
+      position: relative;
+    }
+    .cal-day:hover { border-color: var(--rose); }
+    .cal-day.empty { cursor: default; }
+    .cal-day.period-day { background: var(--rose); color: #fff; }
+    .cal-day.ovulation-day { background: #FFF176; color: #5D4037; border-color: #FBC02D; }
+    .cal-day.fertile-day { background: #F8BBD9; color: var(--deep); }
+    .cal-day.luteal-day { background: #EDE7F6; color: #4527A0; }
+    .cal-day.today-day { border-color: var(--deep) !important; font-weight: 700; }
+    .cal-day.other-month { opacity: .35; }
+
+    .phase-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+    .log-symptoms { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+    .symptom-chip {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--cream);
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+      font-size: 12px;
+    }
+    .symptom-chip .sc-em { font-size: 22px; margin-bottom: 4px; }
+    .symptom-chip.selected { border-color: var(--rose); background: var(--rose-pale); color: var(--deep); font-weight: 600; }
+
+    .prediction-timeline { display: flex; gap: 0; margin: 16px 0; overflow-x: auto; padding-bottom: 8px; }
+    .timeline-step {
+      flex: 1;
+      min-width: 90px;
+      text-align: center;
+      position: relative;
+    }
+    .timeline-step::after {
+      content: '';
+      position: absolute;
+      top: 20px;
+      right: -50%;
+      width: 100%;
+      height: 2px;
+      background: var(--rose-pale);
+      z-index: 0;
+    }
+    .timeline-step:last-child::after { display: none; }
+    .ts-circle {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--rose-pale);
+      margin: 0 auto 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      position: relative; z-index: 1;
+      border: 2px solid var(--rose-pale);
+    }
+    .ts-circle.active { background: var(--rose); border-color: var(--rose); }
+    .ts-date { font-size: 12px; font-weight: 600; color: var(--text); }
+    .ts-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <nav class="sidebar" id="sidebar"></nav>
+  <header class="topbar" id="topbar"></header>
+  <main class="main-content" id="main"></main>
+</div>
+<script src="../js/shared.js"></script>
+<script>
+initPage('cycle', 'Cycle Prediction', 'AI-powered menstrual cycle forecasting');
+
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const shortMonth = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// ── helpers ──────────────────────────────────────────────────────────────
+function addDays(base, n) {
+  const d = new Date(base);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+function fmtShort(d) {
+  return `${d.getDate()} ${shortMonth[d.getMonth()]}`;
+}
+function fmtLong(d) {
+  return d.toLocaleDateString('en-IN', {weekday:'long', month:'long', day:'numeric'});
+}
+function daysBetween(a, b) {
+  return Math.round((b - a) / 86400000);
+}
+
+// ── Build calendar for a given month, coloring based on user inputs ───────
+function buildCalendar(year, month, periodStart, periodDuration, cycleLength) {
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  // Compute key dates from periodStart
+  const periodEnd        = addDays(periodStart, periodDuration - 1);
+  const ovulationDate    = addDays(periodStart, cycleLength - 14);
+  const fertileStart     = addDays(ovulationDate, -2);
+  const fertileEnd       = addDays(ovulationDate, 2);
+  const follicularStart  = addDays(periodStart, periodDuration);
+  const follicularEnd    = addDays(ovulationDate, -3);
+  const nextPeriodDate   = addDays(periodStart, cycleLength);
+
+  function classify(day) {
+    const date = new Date(year, month, day);
+    if (date >= periodStart && date <= periodEnd)       return 'period-day';
+    if (date.getTime() === ovulationDate.getTime())    return 'ovulation-day';
+    if (date >= fertileStart && date <= fertileEnd)    return 'fertile-day';
+    if (date >= follicularStart && date <= follicularEnd) return 'luteal-day';
+    if (date.getTime() === nextPeriodDate.getTime())   return 'period-day';
+    return '';
+  }
+
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html = days.map(d => `<div class="cal-header">${d}</div>`).join('');
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const thisDate = new Date(year, month, d);
+    let cls = 'cal-day';
+    if (thisDate.getTime() === today.getTime()) cls += ' today-day';
+    const phase = classify(d);
+    if (phase) cls += ' ' + phase;
+    html += `<div class="${cls}">${d}</div>`;
+  }
+  return html;
+}
+
+// ── Render / re-render predictions ───────────────────────────────────────
+function runPrediction() {
+  const periodStartVal  = document.getElementById('period-start').value;
+  const cycleLengthVal  = parseInt(document.getElementById('cycle-length').value) || 28;
+  const periodDurVal    = parseInt(document.getElementById('period-dur').value)   || 5;
+
+  if (!periodStartVal) { showToast('Please enter your period start date 📅'); return; }
+
+  const periodStart    = new Date(periodStartVal);
+  periodStart.setHours(0, 0, 0, 0);
+  const periodEnd      = addDays(periodStart, periodDurVal - 1);
+  const follicularEnd  = addDays(periodStart, periodDurVal);        // day after period
+  const ovulationDate  = addDays(periodStart, cycleLengthVal - 14);
+  const lutealStart    = addDays(ovulationDate, 1);
+  const nextPeriod     = addDays(periodStart, cycleLengthVal);
+  const daysToNext     = daysBetween(today, nextPeriod);
+
+  // Which month to show on calendar — prefer the period's month, fallback to today
+  const calYear  = periodStart.getFullYear();
+  const calMonth = periodStart.getMonth();
+
+  // Update calendar card
+  document.getElementById('cal-title').textContent =
+    `🗓️ ${monthNames[calMonth]} ${calYear}`;
+  document.getElementById('cycle-calendar').innerHTML =
+    buildCalendar(calYear, calMonth, periodStart, periodDurVal, cycleLengthVal);
+
+  // Update timeline
+  document.getElementById('timeline').innerHTML = `
+    <div class="timeline-step">
+      <div class="ts-circle active">🩸</div>
+      <div class="ts-date">${fmtShort(periodStart)}</div>
+      <div class="ts-label">Period Start</div>
+    </div>
+    <div class="timeline-step">
+      <div class="ts-circle active">🌱</div>
+      <div class="ts-date">${fmtShort(follicularEnd)}</div>
+      <div class="ts-label">Follicular</div>
+    </div>
+    <div class="timeline-step">
+      <div class="ts-circle ${today <= ovulationDate && today >= follicularEnd ? 'active' : ''}">🥚</div>
+      <div class="ts-date">${fmtShort(ovulationDate)}</div>
+      <div class="ts-label">Ovulation</div>
+    </div>
+    <div class="timeline-step">
+      <div class="ts-circle ${today >= lutealStart && today < nextPeriod ? 'active' : ''}">🌙</div>
+      <div class="ts-date">${fmtShort(lutealStart)}</div>
+      <div class="ts-label">Luteal</div>
+    </div>
+    <div class="timeline-step">
+      <div class="ts-circle">🩸</div>
+      <div class="ts-date">${fmtShort(nextPeriod)}</div>
+      <div class="ts-label">Next Period</div>
+    </div>`;
+
+  // Update summary banner
+  const daysLabel = daysToNext > 0
+    ? `in <strong>${daysToNext} days</strong>`
+    : daysToNext === 0
+      ? `<strong>today</strong>`
+      : `<strong>${Math.abs(daysToNext)} days ago</strong>`;
+  document.getElementById('prediction-summary').innerHTML = `
+    <p style="font-size:13px;color:var(--deep);font-weight:600;">📌 Next period ${daysLabel}</p>
+    <p style="font-size:12px;color:var(--muted);margin-top:4px;">Expected: ${fmtLong(nextPeriod)}</p>
+    <p style="font-size:12px;color:var(--muted);margin-top:4px;">
+      Ovulation: ${fmtLong(ovulationDate)} &nbsp;|&nbsp;
+      Cycle: ${cycleLengthVal} days &nbsp;|&nbsp;
+      Period: ${periodDurVal} days
+    </p>`;
+
+  // ── Health advice based on history + current cycle length ──────────────
+  const adviceEl = document.getElementById('health-advice');
+  if (adviceEl) {
+    const analysis = analyseHistory(cycleHistory);
+    adviceEl.innerHTML = buildHealthAdviceBanner(analysis, cycleLengthVal, cycleHistory[0].expected);
+  }
+
+  showToast('Cycle data saved! Predictions updated 🌸');
+}
+
+// ── Cycle history data (start dates + actual cycle lengths) ──────────────
+// actual = real days until next period started; expected = logged cycle length
+const cycleHistory = [
+  { startLabel:'1 Mar 2026', end:'5 Mar', actual: 29, expected: 28, sym:'Mild cramps, fatigue' },
+  { startLabel:'1 Feb 2026', end:'5 Feb', actual: 35, expected: 28, sym:'Headache, bloating' },   // delayed +7
+  { startLabel:'27 Dec 2025', end:'31 Dec', actual: 36, expected: 28, sym:'Mood swings, nausea' }, // delayed +8
+  { startLabel:'21 Nov 2025', end:'25 Nov', actual: 28, expected: 28, sym:'Cramps, back pain' },
+];
+
+// ── Irregularity analysis ─────────────────────────────────────────────────
+const DELAY_THRESHOLD = 3; // days beyond expected = "delayed"
+
+function analyseHistory(history) {
+  const delays = history.map(c => c.actual - c.expected);
+  const delayed = delays.filter(d => d > DELAY_THRESHOLD);
+  const avgDelay = delayed.length
+    ? Math.round(delayed.reduce((a, b) => a + b, 0) / delayed.length)
+    : 0;
+  const maxDelay = delayed.length ? Math.max(...delayed) : 0;
+  const variance = (() => {
+    const lens = history.map(c => c.actual);
+    const mean = lens.reduce((a, b) => a + b, 0) / lens.length;
+    return Math.round(Math.sqrt(lens.map(l => (l - mean) ** 2).reduce((a, b) => a + b, 0) / lens.length));
+  })();
+  return { delayedCount: delayed.length, total: history.length, avgDelay, maxDelay, variance };
+}
+
+function buildHealthAdviceBanner(analysis, currentCycleLen, expectedLen) {
+  const currentDelay = currentCycleLen - expectedLen;
+  const isCurrentDelayed = currentDelay > DELAY_THRESHOLD;
+  const { delayedCount, total, avgDelay, maxDelay, variance } = analysis;
+  const hasPattern = delayedCount >= 2;
+
+  // No issues
+  if (!isCurrentDelayed && !hasPattern) {
+    return `
+      <div style="background:linear-gradient(135deg,#E8F5E9,#F1F8E9);border-radius:14px;padding:18px;margin-top:8px;border-left:4px solid #66BB6A;">
+        <p style="font-size:14px;font-weight:700;color:#2E7D32;margin-bottom:6px;">✅ Your cycle looks healthy!</p>
+        <p style="font-size:12px;color:#388E3C;line-height:1.6;">
+          Your periods are arriving on time. Keep maintaining your current lifestyle — 
+          balanced diet, regular sleep, and light exercise are working well for you. 🌿
+        </p>
+      </div>`;
+  }
+
+  // Build advice lines
+  const dietTips = [
+    '🥦 <strong>Iron-rich foods</strong> — spinach, lentils, and fortified cereals help regulate hormones.',
+    '🐟 <strong>Omega-3 fats</strong> — flaxseeds, walnuts, and fatty fish reduce inflammation that disrupts cycles.',
+    '🍊 <strong>Vitamin C</strong> — amla, guava, and citrus fruits improve iron absorption and hormone balance.',
+    '🫘 <strong>Magnesium</strong> — dark chocolate, almonds, and legumes ease PMS and reduce delay risk.',
+    '🥛 <strong>Vitamin D & Calcium</strong> — dairy, paneer, or fortified milk support ovarian function.',
+    '🌾 <strong>Whole grains over refined carbs</strong> — stabilise blood sugar which directly affects cycle regularity.',
+    '💧 <strong>Stay well-hydrated</strong> — aim for 8–10 glasses of water daily to support hormonal flushing.',
+  ];
+  const lifestyleTips = [
+    '🧘 Practise yoga or meditation — chronic stress elevates cortisol, the #1 cause of delayed periods.',
+    '😴 Aim for 7–8 hours of quality sleep — melatonin and reproductive hormones are tightly linked.',
+    '🚶 Light daily exercise (30 min walk) regulates insulin and helps maintain a healthy cycle.',
+    '🚫 Avoid crash diets or extreme calorie restriction — sudden weight changes delay ovulation.',
+  ];
+
+  let severity, title, subtitle, bgGrad, borderColor, titleColor, subtitleColor;
+  if (isCurrentDelayed && hasPattern) {
+    severity = 'high';
+    title = `⚠️ Irregular periods detected — ${delayedCount} of ${total} recent cycles were delayed`;
+    subtitle = `Your current cycle is ${currentDelay} day${currentDelay !== 1 ? 's' : ''} late (avg delay: ${avgDelay} days, max: ${maxDelay} days). 
+      A consistent pattern of delays may indicate hormonal imbalance. Consider consulting a gynaecologist alongside these diet changes.`;
+    bgGrad = 'linear-gradient(135deg,#FFF3E0,#FBE9E7)';
+    borderColor = '#FF7043';
+    titleColor = '#BF360C';
+    subtitleColor = '#E64A19';
+  } else if (hasPattern) {
+    severity = 'medium';
+    title = `🔔 Cycle irregularity pattern noticed`;
+    subtitle = `${delayedCount} of your last ${total} cycles were delayed by ${avgDelay}+ days. 
+      Your current cycle is on track, but maintaining a nutritious diet can prevent future delays.`;
+    bgGrad = 'linear-gradient(135deg,#FFF8E1,#FFF3E0)';
+    borderColor = '#FFA726';
+    titleColor = '#E65100';
+    subtitleColor = '#EF6C00';
+  } else {
+    severity = 'mild';
+    title = `📅 This period is ${currentDelay} day${currentDelay !== 1 ? 's' : ''} late`;
+    subtitle = `A single delay can be caused by stress, travel, illness, or diet changes. 
+      Focus on the tips below and track next cycle carefully.`;
+    bgGrad = 'linear-gradient(135deg,#E3F2FD,#EDE7F6)';
+    borderColor = '#7986CB';
+    titleColor = '#283593';
+    subtitleColor = '#3949AB';
+  }
+
+  return `
+    <div style="background:${bgGrad};border-radius:14px;padding:18px;margin-top:8px;border-left:4px solid ${borderColor};">
+      <p style="font-size:14px;font-weight:700;color:${titleColor};margin-bottom:6px;">${title}</p>
+      <p style="font-size:12px;color:${subtitleColor};line-height:1.6;margin-bottom:14px;">${subtitle}</p>
+
+      <p style="font-size:12px;font-weight:700;color:${titleColor};margin-bottom:8px;">🥗 Diet recommendations to regulate your cycle:</p>
+      <ul style="margin:0;padding-left:4px;list-style:none;display:flex;flex-direction:column;gap:7px;">
+        ${dietTips.map(t => `<li style="font-size:12px;color:#333;line-height:1.5;">${t}</li>`).join('')}
+      </ul>
+
+      <p style="font-size:12px;font-weight:700;color:${titleColor};margin:14px 0 8px;">💆 Lifestyle tips:</p>
+      <ul style="margin:0;padding-left:4px;list-style:none;display:flex;flex-direction:column;gap:7px;">
+        ${lifestyleTips.map(t => `<li style="font-size:12px;color:#333;line-height:1.5;">${t}</li>`).join('')}
+      </ul>
+      ${severity === 'high' ? `
+      <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,0.6);border-radius:10px;">
+        <p style="font-size:11px;color:#BF360C;font-weight:600;">⚕️ When to see a doctor</p>
+        <p style="font-size:11px;color:#555;margin-top:4px;line-height:1.5;">
+          If periods are consistently delayed by more than 7 days for 3+ cycles, it may signal PCOS, thyroid issues, 
+          or hormonal imbalance. Early diagnosis makes treatment much easier.
+        </p>
+      </div>` : ''}
+    </div>`;
+}
+
+
+
+// ── Default values (period started 10 days ago) ──────────────────────────
+const defaultStart = addDays(today, -10);
+const defaultStartStr = defaultStart.toISOString().split('T')[0];
+
+// ── Render static shell ───────────────────────────────────────────────────
+document.getElementById('main').innerHTML = `
+<div class="grid-2" style="margin-bottom:24px;align-items:start;">
+
+  <!-- Calendar -->
+  <div class="card">
+    <div class="card-title" id="cal-title">🗓️ ${monthNames[today.getMonth()]} ${today.getFullYear()}</div>
+    <div class="card-sub">Your cycle mapped on the calendar</div>
+    <div class="cycle-calendar" id="cycle-calendar"></div>
+    <div class="phase-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--rose)"></div> Period</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#FBC02D"></div> Ovulation</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#F8BBD9"></div> Fertile Window</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#EDE7F6"></div> Follicular</div>
+    </div>
+  </div>
+
+  <!-- Prediction Panel -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+    <div class="card">
+      <div class="card-title">🔮 AI Prediction</div>
+      <div class="card-sub">Linear Regression model · personalised cycle</div>
+      <div class="prediction-timeline" id="timeline"></div>
+      <div style="background:var(--rose-pale);border-radius:10px;padding:14px;margin-top:8px;" id="prediction-summary"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📝 Log Period</div>
+      <div class="card-sub">Enter your details and hit Save &amp; Predict</div>
+      <div class="form-group">
+        <label>Period Start Date</label>
+        <input type="date" id="period-start" value="${defaultStartStr}"/>
+      </div>
+      <div class="form-group">
+        <label>Cycle Length (days)</label>
+        <input type="number" id="cycle-length" value="28" min="21" max="40"/>
+      </div>
+      <div class="form-group">
+        <label>Period Duration (days)</label>
+        <input type="number" id="period-dur" value="5" min="2" max="10"/>
+      </div>
+      <button class="btn btn-rose" onclick="runPrediction()">
+        💾 Save &amp; Predict
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Health Advice Banner (rendered dynamically) -->
+<div id="health-advice" style="margin-bottom:24px;"></div>
+
+<!-- Symptom Logger -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-title">🩺 Log Today's Symptoms</div>
+  <div class="card-sub">Tap to select all that apply</div>
+  <div class="log-symptoms" id="symptom-grid">
+    ${[['😫','Cramps'],['🤕','Headache'],['😮‍💨','Bloating'],['😩','Back Pain'],
+       ['😴','Fatigue'],['🥲','Mood Swings'],['🤢','Nausea'],['🩸','Spotting'],
+       ['💪','Breast Tenderness'],['😤','Irritability'],['😰','Anxiety'],['😊','No Symptoms']
+    ].map(([e,l]) => `
+      <div class="symptom-chip" onclick="this.classList.toggle('selected')">
+        <div class="sc-em">${e}</div>${l}
+      </div>`).join('')}
+  </div>
+  <div style="margin-top:16px;display:flex;gap:10px;">
+    <button class="btn btn-rose" onclick="showToast('Symptoms logged successfully! 📝')">Save Symptoms</button>
+    <button class="btn btn-ghost" onclick="document.querySelectorAll('.symptom-chip').forEach(c=>c.classList.remove('selected'))">Clear</button>
+  </div>
+</div>
+
+<!-- History -->
+<div class="card">
+  <div class="card-title">📈 Cycle History</div>
+  <div class="card-sub">Last 4 cycles · <span style="color:var(--rose);font-weight:600;">highlighted = delayed</span></div>
+  ${cycleHistory.map(c => {
+    const delay = c.actual - c.expected;
+    const isDelayed = delay > DELAY_THRESHOLD;
+    return `
+    <div class="history-row" style="${isDelayed ? 'background:linear-gradient(90deg,#FFF3E0,transparent);border-radius:10px;padding:12px 8px;' : ''}">
+      <div>
+        <div style="font-size:14px;font-weight:600;">${c.startLabel} – ${c.end}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">${c.sym}</div>
+        ${isDelayed ? `<div style="font-size:11px;color:#E65100;margin-top:3px;font-weight:600;">⏰ Delayed by ${delay} days</div>` : ''}
+      </div>
+      <div style="text-align:right;">
+        <span class="badge badge-rose">${c.actual}-day cycle</span>
+        ${isDelayed ? `<div style="font-size:10px;color:#E65100;margin-top:4px;">expected ${c.expected}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('')}
+</div>
+`;
+
+// ── Run initial prediction with default values ───────────────────────────
+runPrediction();
+</script>
+</body>
+</html>

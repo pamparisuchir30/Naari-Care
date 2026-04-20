@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mood Tracking – NaariCare</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    .mood-selector {
+      display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0;
+    }
+    .mood-option {
+      flex: 1; min-width: 90px;
+      padding: 18px 10px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--cream);
+      text-align: center;
+      cursor: pointer;
+      transition: all .25s;
+    }
+    .mood-option .mo-emoji { font-size: 36px; margin-bottom: 8px; }
+    .mood-option .mo-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .mood-option:hover { transform: scale(1.05); border-color: var(--rose-lt); }
+    .mood-option.selected { border-color: var(--rose); background: var(--rose-pale); transform: scale(1.05); }
+    .mood-option.selected .mo-label { color: var(--deep); }
+
+    .energy-slider { width: 100%; accent-color: var(--rose); height: 6px; margin: 8px 0; }
+    
+    .emotion-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .emotion-tag {
+      padding: 7px 14px;
+      border-radius: 100px;
+      border: 1.5px solid var(--border);
+      background: var(--cream);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .emotion-tag.selected { background: var(--rose-pale); border-color: var(--rose); color: var(--deep); font-weight: 600; }
+
+    .mood-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding: 0 4px; }
+    .mood-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .mood-bar {
+      width: 100%;
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(180deg, var(--rose), var(--rose-lt));
+      transition: height .4s ease;
+    }
+    .mood-bar-label { font-size: 10px; color: var(--muted); }
+    .mood-bar-emoji { font-size: 14px; }
+
+    .insight-pill {
+      display: flex;
+      gap: 12px;
+      padding: 14px;
+      background: var(--cream);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      align-items: flex-start;
+    }
+    .insight-pill .ip-icon { font-size: 22px; }
+    .insight-pill h4 { font-size: 13px; font-weight: 600; }
+    .insight-pill p  { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+
+    .journal-area {
+      width: 100%;
+      min-height: 100px;
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+    }
+    .journal-area:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(194,24,91,0.1); }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <nav class="sidebar" id="sidebar"></nav>
+  <header class="topbar" id="topbar"></header>
+  <main class="main-content" id="main"></main>
+</div>
+<script src="../js/shared.js"></script>
+<script>
+initPage('mood','Mood Tracker','Track your emotional wellness journey');
+
+const moodData = [
+  {day:'Mon',score:75,emoji:'😊'},{day:'Tue',score:50,emoji:'😐'},
+  {day:'Wed',score:35,emoji:'😔'},{day:'Thu',score:80,emoji:'😊'},
+  {day:'Fri',score:90,emoji:'😄'},{day:'Sat',score:70,emoji:'😊'},{day:'Sun',score:60,emoji:'😌'}
+];
+
+const moods = [
+  {emoji:'😄',label:'Great'},{emoji:'😊',label:'Good'},{emoji:'😐',label:'Okay'},
+  {emoji:'😔',label:'Low'},{emoji:'😢',label:'Sad'},{emoji:'😠',label:'Irritable'},
+  {emoji:'😰',label:'Anxious'},{emoji:'😫',label:'Exhausted'}
+];
+
+const emotions = ['Hopeful','Calm','Content','Stressed','Overwhelmed','Lonely','Energetic',
+  'Sluggish','Grateful','Frustrated','Focused','Scattered','Confident','Insecure'];
+
+document.getElementById('main').innerHTML = `
+<div class="grid-2" style="align-items:start;margin-bottom:24px;">
+
+  <!-- Log Mood Card -->
+  <div class="card">
+    <div class="card-title">💜 How are you feeling today?</div>
+    <div class="card-sub">Be honest — this is just for you</div>
+    <div class="mood-selector" id="mood-selector">
+      ${moods.map(m=>`
+        <div class="mood-option" onclick="selectMood(this,'${m.label}')">
+          <div class="mo-emoji">${m.emoji}</div>
+          <div class="mo-label">${m.label}</div>
+        </div>`).join('')}
+    </div>
+
+    <label style="font-size:13px;font-weight:600;margin-top:8px;display:block;">Energy Level</label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+      <span style="font-size:18px;">😴</span>
+      <input type="range" class="energy-slider" min="0" max="100" value="65" id="energy-slider" oninput="document.getElementById('energy-val').textContent=this.value+'%'"/>
+      <span style="font-size:18px;">⚡</span>
+      <span id="energy-val" style="font-size:13px;font-weight:600;color:var(--deep);min-width:36px;">65%</span>
+    </div>
+
+    <label style="font-size:13px;font-weight:600;margin-top:16px;display:block;">Emotions (select all that apply)</label>
+    <div class="emotion-tags">
+      ${emotions.map(e=>`<div class="emotion-tag" onclick="this.classList.toggle('selected')">${e}</div>`).join('')}
+    </div>
+
+    <label style="font-size:13px;font-weight:600;margin-top:16px;display:block;">Journal Note (optional)</label>
+    <textarea class="journal-area" id="journal-note" placeholder="Write about how you're feeling today… thoughts, experiences, or anything on your mind."></textarea>
+
+    <button class="btn btn-rose" style="margin-top:16px;width:100%;" onclick="saveMood()">
+      💜 Save Today's Mood
+    </button>
+  </div>
+
+  <!-- Chart & Insights -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+    <div class="card">
+      <div class="card-title">📊 Weekly Mood Chart</div>
+      <div class="card-sub">Your emotional trend this week</div>
+      <div class="mood-chart">
+        ${moodData.map(m=>`
+          <div class="mood-bar-wrap">
+            <div style="font-size:14px;">${m.emoji}</div>
+            <div class="mood-bar" style="height:${m.score}%"></div>
+            <div class="mood-bar-label">${m.day}</div>
+          </div>`).join('')}
+      </div>
+      <div style="margin-top:14px;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+        <span>Average: <strong style="color:var(--deep)">Good 😊</strong></span>
+        <span>Best day: <strong style="color:var(--deep)">Friday 😄</strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🧠 Mood Insights</div>
+      <div class="card-sub">AI-powered observations</div>
+      <div class="insight-pill">
+        <div class="ip-icon">📈</div>
+        <div>
+          <h4>Positive Trend Detected</h4>
+          <p>Your mood improved significantly from Wednesday dip. You tend to feel better mid-to-late week.</p>
+        </div>
+      </div>
+      <div class="insight-pill">
+        <div class="ip-icon">🌙</div>
+        <div>
+          <h4>Cycle Connection</h4>
+          <p>Low mood on Day 8–10 matches pre-ovulation hormonal changes. This is completely normal.</p>
+        </div>
+      </div>
+      <div class="insight-pill">
+        <div class="ip-icon">💡</div>
+        <div>
+          <h4>Tip for Today</h4>
+          <p>Try a 10-minute body scan meditation in the Wellness Room to boost your mood score.</p>
+        </div>
+      </div>
+      <a href="wellness.html" class="btn btn-outline" style="width:100%;justify-content:center;margin-top:4px;">
+        🧘 Open Wellness Room
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Monthly Overview -->
+<div class="card">
+  <div class="card-title">📅 Monthly Mood Overview</div>
+  <div class="card-sub">Tap any day to see details</div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px;">
+    ${['S','M','T','W','T','F','S'].map(d=>`<div style="text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px 0;">${d}</div>`).join('')}
+    ${ Array.from({length:30},(_,i)=>{
+      const emojis=['😊','😐','😄','😔','😊','😊','😄','😐','😔','😊','😄','😊','😐','😊','😄','😊','😔','😐','😄','😊','😊','😄','😐','😊','😔','😊','😄','😊','😐','😊'];
+      const colors=['#FCE4EC','#FFF8F9','#E8F5E9','#FCE4EC','#FFF8F9','#FCE4EC','#E8F5E9'];
+      const isToday = i === 17;
+      return `<div style="aspect-ratio:1;border-radius:8px;background:${colors[i%7]};display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;border:${isToday?'2px solid var(--rose)':'1.5px solid transparent'};transition:transform .15s;" onmouseenter="this.style.transform='scale(1.15)'" onmouseleave="this.style.transform='scale(1)'">${emojis[i]}</div>`;
+    }).join('')}
+  </div>
+</div>
+`;
+
+function selectMood(el, label) {
+  document.querySelectorAll('.mood-option').forEach(m => m.classList.remove('selected'));
+  el.classList.add('selected');
+  el.dataset.selected = label;
+}
+
+function saveMood() {
+  const selected = document.querySelector('.mood-option.selected');
+  if (!selected) { showToast('Please select a mood first!', 'warning'); return; }
+  const tags = [...document.querySelectorAll('.emotion-tag.selected')].map(e=>e.textContent);
+  const energy = document.getElementById('energy-slider').value;
+  const note = document.getElementById('journal-note').value;
+  const data = { mood: selected.querySelector('.mo-label').textContent, energy, tags, note, date: new Date().toISOString() };
+  const history = JSON.parse(localStorage.getItem('nc_mood') || '[]');
+  history.push(data);
+  localStorage.setItem('nc_mood', JSON.stringify(history));
+  showToast('Mood saved! Keep taking care of yourself 💜');
+}
+</script>
+</body>
+</html>

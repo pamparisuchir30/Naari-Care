@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Diet & Fitness Plans – NaariCare</title>
+  <link rel="stylesheet" href="../css/shared.css"/>
+  <style>
+    .plan-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+    .plan-tab {
+      padding: 10px 20px;
+      border-radius: 100px;
+      border: 2px solid var(--border);
+      background: var(--cream);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .plan-tab.active { background: var(--rose); border-color: var(--rose); color: #fff; }
+    .plan-tab:hover:not(.active) { border-color: var(--rose-lt); color: var(--deep); }
+
+    .plan-panel { display: none; }
+    .plan-panel.active { display: block; }
+
+    /* Meal Plan */
+    .meal-row {
+      display: grid;
+      grid-template-columns: 80px 1fr auto;
+      gap: 16px;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .meal-row:last-child { border-bottom: none; }
+    .meal-time { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .meal-info h4 { font-size: 14px; font-weight: 600; }
+    .meal-info p  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .meal-cal { font-size: 13px; font-weight: 700; color: var(--rose); white-space: nowrap; }
+
+    /* Macro Bar */
+    .macro-bar-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 20px; }
+    .macro-item { text-align: center; }
+    .macro-item .macro-val { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; color: var(--deep); }
+    .macro-item .macro-lbl { font-size: 12px; color: var(--muted); }
+    .macro-item .macro-bar { height: 6px; border-radius: 100px; margin-top: 6px; }
+
+    /* Exercise Card */
+    .exercise-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 14px; }
+    .exercise-card {
+      background: var(--cream);
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      padding: 16px;
+      transition: all .2s;
+    }
+    .exercise-card:hover { border-color: var(--rose-lt); box-shadow: var(--shadow); }
+    .ex-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .ex-emoji  { font-size: 28px; }
+    .ex-body h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .ex-body p  { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .ex-footer  { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+    /* Nutrition Facts */
+    .nutrition-fact {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .nutrition-fact:last-child { border-bottom: none; }
+    .nf-label  { color: var(--muted); }
+    .nf-value  { font-weight: 600; color: var(--text); }
+    .nf-bar    { width: 60px; height: 6px; background: var(--rose-pale); border-radius: 100px; overflow: hidden; }
+    .nf-fill   { height: 100%; background: var(--rose); border-radius: 100px; }
+
+    /* Weekly Plan */
+    .week-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 8px; }
+    .week-day-card {
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 12px;
+    }
+    .week-day-card .wd-name { font-weight: 700; color: var(--muted); margin-bottom: 6px; font-size: 11px; }
+    .week-day-card .wd-emoji { font-size: 22px; margin-bottom: 4px; }
+    .week-day-card .wd-text { font-size: 10px; color: var(--text); line-height: 1.4; }
+    .week-day-card.today { border-color: var(--rose); background: var(--rose-pale); }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <nav class="sidebar" id="sidebar"></nav>
+  <header class="topbar" id="topbar"></header>
+  <main class="main-content" id="main"></main>
+</div>
+<script src="../js/shared.js"></script>
+<script>
+initPage('plans','Diet & Fitness Plans','Personalised nutrition and exercise for every phase of your cycle');
+
+const cycleDay = 10;
+
+const mealPlans = {
+  follicular: [
+    {time:'Breakfast',name:'Oats with Berries & Flaxseeds',desc:'High fibre, omega-3s to support oestrogen metabolism',cal:'320 kcal'},
+    {time:'Mid-Morning',name:'Mixed Nuts & Green Tea',desc:'Healthy fats and antioxidants',cal:'180 kcal'},
+    {time:'Lunch',name:'Quinoa Bowl with Chickpeas & Greens',desc:'Lean protein, iron, and complex carbs',cal:'480 kcal'},
+    {time:'Snack',name:'Hummus with Veggie Sticks',desc:'Protein and fibre to maintain energy',cal:'160 kcal'},
+    {time:'Dinner',name:'Grilled Salmon with Roasted Vegetables',desc:'Omega-3s, vitamin D, anti-inflammatory',cal:'520 kcal'},
+  ],
+  ovulation: [
+    {time:'Breakfast',name:'Smoothie Bowl with Mango & Chia',desc:'Antioxidants and fibre for peak fertility',cal:'340 kcal'},
+    {time:'Mid-Morning',name:'Fruit Salad with Walnuts',desc:'Zinc and antioxidants',cal:'200 kcal'},
+    {time:'Lunch',name:'Lentil Dal with Brown Rice',desc:'Folate, iron, and plant protein',cal:'510 kcal'},
+    {time:'Snack',name:'Dark Chocolate & Almonds',desc:'Magnesium and mood support',cal:'190 kcal'},
+    {time:'Dinner',name:'Stir-fried Tofu with Broccoli',desc:'Phytoestrogens and cruciferous detox support',cal:'440 kcal'},
+  ],
+  luteal: [
+    {time:'Breakfast',name:'Whole Wheat Toast with Avocado & Eggs',desc:'B6, magnesium to ease PMS',cal:'380 kcal'},
+    {time:'Mid-Morning',name:'Banana & Peanut Butter',desc:'Potassium and mood-boosting tryptophan',cal:'210 kcal'},
+    {time:'Lunch',name:'Chicken Rice Bowl with Spinach',desc:'Iron, B12, anti-fatigue nutrients',cal:'520 kcal'},
+    {time:'Snack',name:'Yoghurt with Honey & Seeds',desc:'Calcium to ease cramps',cal:'170 kcal'},
+    {time:'Dinner',name:'Methi Dal with Chapati',desc:'Iron, calcium, hormone-balancing herbs',cal:'490 kcal'},
+  ],
+};
+
+const exercises = {
+  follicular: [
+    {emoji:'🏃',title:'Running / Jogging',desc:'Best phase for high intensity! Energy is rising with oestrogen.',duration:'30 min',intensity:'High',type:'Cardio'},
+    {emoji:'🏋️',title:'Strength Training',desc:'Muscle building is easier in this phase due to oestrogen peaks.',duration:'45 min',intensity:'High',type:'Strength'},
+    {emoji:'🚴',title:'Cycling',desc:'Great for cardiovascular fitness and leg strength.',duration:'40 min',intensity:'Moderate',type:'Cardio'},
+    {emoji:'💃',title:'Dance / Zumba',desc:'Fun, energetic movement to boost mood and metabolism.',duration:'30 min',intensity:'Moderate',type:'Dance'},
+  ],
+  ovulation: [
+    {emoji:'⛹️',title:'HIIT',desc:'Peak performance phase — push your limits safely!',duration:'25 min',intensity:'Very High',type:'HIIT'},
+    {emoji:'🏊',title:'Swimming',desc:'Full body workout, joint-friendly and refreshing.',duration:'45 min',intensity:'Moderate',type:'Cardio'},
+    {emoji:'🧗',title:'Rock Climbing',desc:'Builds strength and focus during your energetic peak.',duration:'60 min',intensity:'High',type:'Strength'},
+    {emoji:'🏸',title:'Badminton / Tennis',desc:'Social sports for coordination and cardio.',duration:'45 min',intensity:'Moderate',type:'Sport'},
+  ],
+  luteal: [
+    {emoji:'🧘',title:'Yoga',desc:'Gentle flow to ease PMS, reduce bloating and mood swings.',duration:'30 min',intensity:'Low',type:'Yoga'},
+    {emoji:'🚶',title:'Walking',desc:'Steady paced walks boost serotonin and reduce cramps.',duration:'30 min',intensity:'Low',type:'Cardio'},
+    {emoji:'🏋️',title:'Light Weights',desc:'Maintain muscle without overexerting.',duration:'30 min',intensity:'Low',type:'Strength'},
+    {emoji:'🤸',title:'Pilates',desc:'Core strengthening that reduces lower back pain.',duration:'35 min',intensity:'Low-Moderate',type:'Pilates'},
+  ],
+};
+
+const phaseNow = cycleDay <= 5 ? 'period' : (cycleDay <= 13 ? 'follicular' : (cycleDay <= 16 ? 'ovulation' : 'luteal'));
+const meals = mealPlans[phaseNow === 'period' ? 'luteal' : phaseNow] || mealPlans.follicular;
+const exs   = exercises[phaseNow === 'period' ? 'luteal' : phaseNow] || exercises.follicular;
+
+const totalCal = meals.reduce((t,m) => t + parseInt(m.cal), 0);
+
+const weekDays = [
+  {name:'Mon',emoji:'🥗',text:'Follicular Diet'},
+  {name:'Tue',emoji:'🏃',text:'Cardio Day'},
+  {name:'Wed',emoji:'🧘',text:'Yoga & Rest'},
+  {name:'Thu',emoji:'🥩',text:'Protein Focus'},
+  {name:'Fri',emoji:'💪',text:'Strength Day'},
+  {name:'Sat',emoji:'🌿',text:'Detox Meals'},
+  {name:'Sun',emoji:'😴',text:'Rest & Recover'},
+];
+
+document.getElementById('main').innerHTML = `
+<!-- Phase Banner -->
+<div style="background:linear-gradient(135deg,var(--deep),var(--mauve));color:#fff;border-radius:var(--radius);padding:20px 24px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+  <div>
+    <p style="font-size:12px;opacity:.7;margin-bottom:4px;">Currently in phase</p>
+    <h2 style="font-family:'Playfair Display',serif;font-size:22px;text-transform:capitalize;">${phaseNow === 'follicular' ? '🌱 Follicular Phase' : phaseNow === 'ovulation' ? '🥚 Ovulation Phase' : phaseNow === 'luteal' ? '🌙 Luteal Phase' : '🩸 Period Phase'}</h2>
+    <p style="font-size:13px;opacity:.75;margin-top:4px;">Your nutrition and exercise plan is tailored for day ${cycleDay} of your cycle</p>
+  </div>
+  <div style="font-size:48px;">🎯</div>
+</div>
+
+<!-- Tabs -->
+<div class="plan-tabs">
+  <button class="plan-tab active" onclick="switchPlan('diet',this)">🥗 Diet Plan</button>
+  <button class="plan-tab" onclick="switchPlan('fitness',this)">🏋️ Fitness Plan</button>
+  <button class="plan-tab" onclick="switchPlan('nutrition',this)">📊 Nutrition</button>
+  <button class="plan-tab" onclick="switchPlan('weekly',this)">📅 Weekly Schedule</button>
+</div>
+
+<!-- Diet Panel -->
+<div class="plan-panel active" id="panel-diet">
+  <div class="grid-2" style="align-items:start;">
+    <div class="card">
+      <div class="card-title">🍽️ Today's Meal Plan</div>
+      <div class="card-sub">Optimised for your current cycle phase · ${totalCal} kcal total</div>
+      ${meals.map(m=>`
+        <div class="meal-row">
+          <div class="meal-time">${m.time}</div>
+          <div class="meal-info">
+            <h4>${m.name}</h4>
+            <p>${m.desc}</p>
+          </div>
+          <div class="meal-cal">${m.cal}</div>
+        </div>`).join('')}
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="card">
+        <div class="card-title">📊 Daily Macros</div>
+        <div class="card-sub">Target split for your phase</div>
+        <div class="macro-bar-grid">
+          <div class="macro-item">
+            <div class="macro-val">45%</div>
+            <div class="macro-lbl">Carbs</div>
+            <div class="macro-bar" style="background:linear-gradient(90deg,#42A5F5,#1565C0);"></div>
+          </div>
+          <div class="macro-item">
+            <div class="macro-val">30%</div>
+            <div class="macro-lbl">Protein</div>
+            <div class="macro-bar" style="background:linear-gradient(90deg,#66BB6A,#2E7D32);"></div>
+          </div>
+          <div class="macro-item">
+            <div class="macro-val">25%</div>
+            <div class="macro-lbl">Fats</div>
+            <div class="macro-bar" style="background:linear-gradient(90deg,var(--rose),var(--deep));"></div>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:8px;">
+          <span style="font-family:'Playfair Display',serif;font-size:32px;color:var(--deep);">${totalCal}</span>
+          <span style="font-size:13px;color:var(--muted);"> kcal daily target</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌿 Foods to Focus On</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+          ${['🥬 Leafy Greens','🐟 Omega-3 Fish','🥜 Nuts & Seeds','🫐 Berries','🥚 Eggs','🌾 Whole Grains','🫘 Lentils','🧄 Garlic','🫚 Olive Oil'].map(f=>`<span class="badge badge-green" style="font-size:12px;">${f}</span>`).join('')}
+        </div>
+        <div class="card-title" style="margin-top:16px;font-size:15px;">❌ Foods to Avoid</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+          ${['🍬 Refined Sugar','🍞 White Bread','☕ Excess Caffeine','🧂 Salty Snacks','🍺 Alcohol','🛢️ Processed Oils'].map(f=>`<span class="badge badge-orange" style="font-size:12px;">${f}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Fitness Panel -->
+<div class="plan-panel" id="panel-fitness">
+  <div class="grid-2" style="align-items:start;">
+    <div class="card">
+      <div class="card-title">💪 Today's Workout Plan</div>
+      <div class="card-sub">Tailored for your ${phaseNow} phase · Focus on ${phaseNow==='luteal'||phaseNow==='period'?'recovery & gentle movement':'strength & energy'}</div>
+      <div class="exercise-grid" style="margin-top:8px;">
+        ${exs.map(e=>`
+          <div class="exercise-card">
+            <div class="ex-header">
+              <div class="ex-emoji">${e.emoji}</div>
+              <span class="badge ${e.intensity==='Low'?'badge-green':e.intensity==='Very High'?'badge-orange':'badge-rose'}">${e.intensity}</span>
+            </div>
+            <div class="ex-body">
+              <h4>${e.title}</h4>
+              <p>${e.desc}</p>
+            </div>
+            <div class="ex-footer">
+              <span class="badge badge-blue">⏱ ${e.duration}</span>
+              <span class="badge badge-rose">${e.type}</span>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="card">
+        <div class="card-title">🔥 Calorie Burn Target</div>
+        <div class="card-sub">Estimated for today's plan</div>
+        <div style="text-align:center;padding:20px 0;">
+          <div style="font-family:'Playfair Display',serif;font-size:52px;color:var(--rose);">350</div>
+          <div style="font-size:14px;color:var(--muted);">kcal expected burn</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:0%;transition:width 1s;" id="burn-bar"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;">
+          <span>0 kcal</span><span>Target: 350 kcal</span>
+        </div>
+        <button class="btn btn-rose" style="margin-top:12px;width:100%;" onclick="startWorkout()">▶ Start Workout</button>
+      </div>
+      <div class="card">
+        <div class="card-title">📈 This Week's Activity</div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;align-items:flex-end;height:80px;">
+          ${[40,70,55,80,65,90,50].map((h,i)=>`
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;">
+              <div style="width:100%;border-radius:4px 4px 0 0;height:${h}%;background:${i===3?'var(--rose)':'var(--rose-lt)'}"></div>
+              <div style="font-size:9px;color:var(--muted);">${['M','T','W','T','F','S','S'][i]}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Nutrition Panel -->
+<div class="plan-panel" id="panel-nutrition">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🔬 Detailed Nutrition Facts</div>
+      <div class="card-sub">Daily recommended values for your phase</div>
+      ${[
+        {label:'Iron',value:'18mg',pct:75},
+        {label:'Calcium',value:'1000mg',pct:60},
+        {label:'Vitamin D',value:'600IU',pct:55},
+        {label:'Folate',value:'400mcg',pct:80},
+        {label:'Magnesium',value:'320mg',pct:70},
+        {label:'Omega-3',value:'1.1g',pct:65},
+        {label:'Vitamin B6',value:'1.3mg',pct:85},
+        {label:'Zinc',value:'8mg',pct:72},
+        {label:'Vitamin C',value:'75mg',pct:90},
+        {label:'Fibre',value:'25g',pct:68},
+      ].map(n=>`
+        <div class="nutrition-fact">
+          <span class="nf-label">${n.label}</span>
+          <span class="nf-value">${n.value}</span>
+          <div class="nf-bar"><div class="nf-fill" style="width:${n.pct}%"></div></div>
+        </div>`).join('')}
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="card">
+        <div class="card-title">💧 Hydration Goal</div>
+        <div style="text-align:center;padding:16px 0;">
+          <div style="font-family:'Playfair Display',serif;font-size:48px;color:#1565C0;">2.5L</div>
+          <div style="font-size:14px;color:var(--muted);">daily water target</div>
+        </div>
+        <div class="progress-bar" style="height:12px;">
+          <div class="progress-fill" style="width:60%;background:linear-gradient(90deg,#42A5F5,#1565C0)"></div>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:6px;text-align:center;">1.5L consumed · 1.0L remaining</p>
+      </div>
+      <div class="card">
+        <div class="card-title">💊 Recommended Supplements</div>
+        <div class="card-sub">Based on cycle phase & assessment</div>
+        ${[
+          {name:'Iron + Vitamin C',reason:'Replenish post-period iron',timing:'With meals'},
+          {name:'Magnesium Glycinate',reason:'Reduce cramps & improve sleep',timing:'Before bed'},
+          {name:'Vitamin D3',reason:'Hormone regulation support',timing:'Morning'},
+          {name:'Omega-3 (Fish Oil)',reason:'Anti-inflammatory, mood support',timing:'With food'},
+        ].map(s=>`
+          <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:start;">
+              <div>
+                <h4 style="font-size:13px;font-weight:600;">${s.name}</h4>
+                <p style="font-size:12px;color:var(--muted);margin-top:2px;">${s.reason}</p>
+              </div>
+              <span class="badge badge-blue" style="font-size:10px;white-space:nowrap;">${s.timing}</span>
+            </div>
+          </div>`).join('')}
+        <p style="font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5;">⚠️ Always consult a healthcare professional before starting any supplement.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Weekly Panel -->
+<div class="plan-panel" id="panel-weekly">
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-title">📅 Weekly Wellness Schedule</div>
+    <div class="card-sub">A balanced week of diet, exercise, and rest</div>
+    <div class="week-grid" style="margin-top:16px;">
+      ${weekDays.map((d,i)=>`
+        <div class="week-day-card ${i===2?'today':''}">
+          <div class="wd-name">${d.name}</div>
+          <div class="wd-emoji">${d.emoji}</div>
+          <div class="wd-text">${d.text}</div>
+        </div>`).join('')}
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🎯 Weekly Goals</div>
+      <div class="card-sub">Set and track your targets</div>
+      ${[
+        {label:'Workout Sessions',target:'5',done:'3'},
+        {label:'Water Intake',target:'2.5L/day',done:'2L avg'},
+        {label:'Sleep Hours',target:'8h/night',done:'7h avg'},
+        {label:'Steps Per Day',target:'8,000',done:'6,200'},
+      ].map(g=>`
+        <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;">
+            <span style="font-weight:600;">${g.label}</span>
+            <span style="color:var(--muted);">${g.done} / ${g.target}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${Math.round((parseFloat(g.done)/parseFloat(g.target))*100)||60}%"></div></div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title">🌙 Cycle Phase Guide</div>
+      <div class="card-sub">Exercise intensity by phase</div>
+      ${[
+        {phase:'Menstrual (1-5)',intensity:'🔴 Low',tip:'Rest, gentle yoga, walking only'},
+        {phase:'Follicular (6-13)',intensity:'🟡 Moderate–High',tip:'Great for strength and cardio'},
+        {phase:'Ovulation (14-16)',intensity:'🟢 High',tip:'Peak performance — push hard!'},
+        {phase:'Luteal (17-28)',intensity:'🟠 Low–Moderate',tip:'Wind down, focus on flexibility'},
+      ].map(p=>`
+        <div style="padding:11px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <h4 style="font-size:13px;font-weight:600;">${p.phase}</h4>
+            <span style="font-size:12px;font-weight:600;">${p.intensity}</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);">${p.tip}</p>
+        </div>`).join('')}
+    </div>
+  </div>
+</div>
+`;
+
+setTimeout(() => { const b = document.getElementById('burn-bar'); if (b) b.style.width = '0%'; }, 100);
+
+function switchPlan(id, btn) {
+  document.querySelectorAll('.plan-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.plan-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+}
+
+function startWorkout() {
+  showToast('🔥 Workout session started! Give it your best!');
+  let pct = 0;
+  const bar = document.getElementById('burn-bar');
+  if (!bar) return;
+  const iv = setInterval(() => {
+    pct = Math.min(100, pct + 2);
+    bar.style.width = pct + '%';
+    if (pct >= 100) { clearInterval(iv); showToast('🎉 Workout complete! Great job!'); }
+  }, 200);
+}
+</script>
+</body>
+</html>
