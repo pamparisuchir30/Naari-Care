@@ -18,7 +18,7 @@ app.use(cors({
 app.use(express.json());
 
 // Serve the frontend static files
-app.use(express.static(path.join(__dirname, '..', 'naaricare_fixed')));
+app.use(express.static(path.join(__dirname)));
 
 // ── API Routes ───────────────────────────────────────────────────────────────
 app.use('/api/auth',  authRoutes);
@@ -31,7 +31,7 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok', version: '1.0.0' }
 
 // ── SPA fallback – serve index.html for any non-API route ────────────────────
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'naaricare_fixed', 'index.html'));
+  res.sendFile(path.join(__dirname, 'index.html'));
 });
 
 // ── Global error handler ─────────────────────────────────────────────────────
