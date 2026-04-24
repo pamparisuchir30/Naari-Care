@@ -160,7 +160,7 @@ function buildCalendar(year, month, periodStart, periodDuration, cycleLength) {
 }
 
 // ── Render / re-render predictions ───────────────────────────────────────
-function runPrediction() {
+async function runPrediction() {
   const periodStartVal  = document.getElementById('period-start').value;
   const cycleLengthVal  = parseInt(document.getElementById('cycle-length').value) || 28;
   const periodDurVal    = parseInt(document.getElementById('period-dur').value)   || 5;
@@ -236,7 +236,17 @@ function runPrediction() {
     adviceEl.innerHTML = buildHealthAdviceBanner(analysis, cycleLengthVal, cycleHistory[0].expected);
   }
 
-  showToast('Cycle data saved! Predictions updated 🌸');
+  // Save cycle data to backend
+  try {
+    await cycleAPI.save({
+      period_start: periodStartVal,
+      cycle_length: cycleLengthVal,
+      period_duration: periodDurVal
+    });
+    showToast('Cycle data saved! Predictions updated 🌸');
+  } catch(err) {
+    showToast('Prediction updated (offline – not saved: ' + err.message + ')', 'info');
+  }
 }
 
 // ── Cycle history data (start dates + actual cycle lengths) ──────────────
@@ -427,7 +437,7 @@ document.getElementById('main').innerHTML = `
       </div>`).join('')}
   </div>
   <div style="margin-top:16px;display:flex;gap:10px;">
-    <button class="btn btn-rose" onclick="showToast('Symptoms logged successfully! 📝')">Save Symptoms</button>
+    <button class="btn btn-rose" onclick="saveSymptoms()">Save Symptoms</button>
     <button class="btn btn-ghost" onclick="document.querySelectorAll('.symptom-chip').forEach(c=>c.classList.remove('selected'))">Clear</button>
   </div>
 </div>
@@ -454,6 +464,18 @@ document.getElementById('main').innerHTML = `
   }).join('')}
 </div>
 `;
+
+async function saveSymptoms() {
+  const selected = [...document.querySelectorAll('.symptom-chip.selected')].map(c => c.textContent.trim());
+  if (!selected.length) { showToast('Please select at least one symptom', 'info'); return; }
+  try {
+    await cycleAPI.saveSymptoms({ symptoms: selected });
+    showToast('Symptoms logged successfully! 📝');
+    document.querySelectorAll('.symptom-chip').forEach(c => c.classList.remove('selected'));
+  } catch(err) {
+    showToast('Could not save symptoms: ' + err.message, 'error');
+  }
+}
 
 // ── Run initial prediction with default values ───────────────────────────
 runPrediction();

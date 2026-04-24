@@ -213,17 +213,21 @@ function selectMood(el, label) {
   el.dataset.selected = label;
 }
 
-function saveMood() {
+async function saveMood() {
   const selected = document.querySelector('.mood-option.selected');
   if (!selected) { showToast('Please select a mood first!', 'warning'); return; }
-  const tags = [...document.querySelectorAll('.emotion-tag.selected')].map(e=>e.textContent);
+  const emoji  = selected.querySelector('.mo-emoji')?.textContent || '😊';
+  const mood   = selected.querySelector('.mo-label').textContent;
+  const tags   = [...document.querySelectorAll('.emotion-tag.selected')].map(e=>e.textContent);
   const energy = document.getElementById('energy-slider').value;
-  const note = document.getElementById('journal-note').value;
-  const data = { mood: selected.querySelector('.mo-label').textContent, energy, tags, note, date: new Date().toISOString() };
-  const history = JSON.parse(localStorage.getItem('nc_mood') || '[]');
-  history.push(data);
-  localStorage.setItem('nc_mood', JSON.stringify(history));
-  showToast('Mood saved! Keep taking care of yourself 💜');
+  const note   = document.getElementById('journal-note').value;
+  const notes  = [note, tags.length ? 'Tags: ' + tags.join(', ') : '', 'Energy: ' + energy].filter(Boolean).join(' | ');
+  try {
+    await moodAPI.save({ mood, emoji, notes });
+    showToast('Mood saved! Keep taking care of yourself 💜');
+  } catch(err) {
+    showToast('Could not save mood: ' + err.message, 'error');
+  }
 }
 </script>
 </body>

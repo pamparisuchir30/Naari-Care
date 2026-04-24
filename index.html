@@ -318,7 +318,7 @@
           Continue with Google
         </button>
         <p style="text-align:center;margin-top:20px;font-size:13px;color:var(--muted)">
-          Demo: any email + any password
+          New here? Click <strong>Register</strong> to create your account first.
         </p>
       </div>
 
@@ -364,7 +364,14 @@
   </div>
 </div>
 
+<script src="js/shared.js"></script>
 <script>
+
+  // Redirect if already logged in
+  if (localStorage.getItem('nc_token')) {
+    window.location.href = 'pages/dashboard.html';
+  }
+
   function switchTab(tab) {
     document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
     document.getElementById('login-form').classList.toggle('active', tab==='login');
@@ -378,23 +385,46 @@
     b.style.display = 'block';
   }
 
-  function doLogin() {
+  function setLoading(btnId, loading) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.textContent = loading ? 'Please wait…' : btn.dataset.label;
+  }
+
+  async function doLogin() {
     const email = document.getElementById('login-email').value.trim();
     const pass  = document.getElementById('login-pass').value;
     if (!email) { showError('Please enter your email address.'); return; }
     if (!pass)  { showError('Please enter your password.'); return; }
-    // Save session
-    localStorage.setItem('nc_user', JSON.stringify({ name: email.split('@')[0], email }));
-    window.location.href = 'pages/dashboard.html';
+    try {
+      const btn = document.querySelector('#login-form .btn-primary');
+      btn.disabled = true; btn.textContent = 'Signing in…';
+      await loginUser(email, pass);
+      window.location.href = 'pages/dashboard.html';
+    } catch (err) {
+      showError(err.message || 'Login failed. Please check your credentials.');
+      const btn = document.querySelector('#login-form .btn-primary');
+      btn.disabled = false; btn.textContent = 'Sign In to NaariCare';
+    }
   }
 
-  function doRegister() {
+  async function doRegister() {
     const fname = document.getElementById('reg-fname').value.trim();
     const email = document.getElementById('reg-email').value.trim();
     const pass  = document.getElementById('reg-pass').value;
     if (!fname || !email || !pass) { showError('Please fill all required fields.'); return; }
-    localStorage.setItem('nc_user', JSON.stringify({ name: fname, email }));
-    window.location.href = 'pages/dashboard.html';
+    if (pass.length < 6) { showError('Password must be at least 6 characters.'); return; }
+    try {
+      const btn = document.querySelector('#register-form .btn-primary');
+      btn.disabled = true; btn.textContent = 'Creating account…';
+      await registerUser(fname, email, pass);
+      window.location.href = 'pages/dashboard.html';
+    } catch (err) {
+      showError(err.message || 'Registration failed. Please try again.');
+      const btn = document.querySelector('#register-form .btn-primary');
+      btn.disabled = false; btn.textContent = 'Create My Account 🌸';
+    }
   }
 </script>
 </body>
